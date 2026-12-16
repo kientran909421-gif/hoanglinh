@@ -209,4 +209,14 @@ await test('Audit log ghi lại thay đổi kèm người thực hiện', () => 
   assert.ok(rows.every((r) => r.actor === U.surveyor));
 }));
 
+
+await test('Dashboard view chỉ hiện dự án người xem được phép', async () => {
+  await as(U.owner, async () => {
+    const rows = await q(`select current_step, phase from project_progress`);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].current_step, 12);
+    assert.equal(rows[0].phase, 'thiet_ke');
+  });
+  await as(U.outsider, async () => assert.equal((await q(`select * from project_progress`)).length, 0));
+});
 console.log(`\n${passed} kiểm thử đạt${process.exitCode ? ', CÓ LỖI' : ''}`);
