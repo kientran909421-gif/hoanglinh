@@ -40,7 +40,11 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/du-an/[id]/du-to
   const wb = new ExcelJS.Workbook();
   wb.creator = user.fullName;
   const ws = wb.addWorksheet("Báo giá", { pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-  ws.columns = [{ width: 9 }, { width: 48 }, { width: 9 }, { width: 12 }, { width: 15 }, { width: 18 }, { width: 34 }];
+  ws.columns = [{ width: 9 }, { width: 48 }, { width: 9 }, { width: 12 }, { width: 15 }, { width: 18 }, { width: 34 }, { width: 14 }, { width: 14 }, { width: 14 }];
+  const partSum = (l: (typeof lines)[number], k: string) => {
+    const v = (l.cost_parts ?? []).filter((p) => p.kind === k).reduce((s, p) => s + p.coef * p.unit_price, 0);
+    return (l.cost_parts ?? []).length ? Math.round(v) : null;
+  };
   ws.addRow([title]).font = { bold: true, size: 14 };
   if (stage.sketchBased) { const n = ws.addRow([SKETCH_NOTE]); n.font = { italic: true, color: { argb: "FF92400E" } }; }
   if (!approved) ws.addRow(["BẢN NHÁP – CHƯA DUYỆT, KHÔNG GỬI KHÁCH"]).font = { bold: true, color: { argb: "FFB91C1C" } };
@@ -49,14 +53,15 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/du-an/[id]/du-to
   ws.addRow([`Chủ đầu tư: ${customer}`]);
   ws.addRow([`Phiên bản ${q.version} · Hiệu lực đến ${q.valid_until ?? "—"}`]);
   ws.addRow([]);
-  const head = ws.addRow(["Mã", "Hạng mục", "ĐVT", "Khối lượng", "Đơn giá (đ)", "Thành tiền (đ)", "Nguồn khối lượng"]);
+  const head = ws.addRow(["Mã", "Hạng mục", "ĐVT", "Khối lượng", "Đơn giá (đ)", "Thành tiền (đ)", "Nguồn khối lượng", "Trong đó VL/đv", "NC/đv", "Máy/đv"]);
   head.font = { bold: true }; head.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE7E5E4" } }; });
   const first = ws.rowCount + 1;
   const amountCells: string[] = [];
   for (const g of [...new Set(lines.map((l) => l.group))]) {
     ws.addRow(["", g]).font = { bold: true };
     for (const l of lines.filter((x) => x.group === g)) {
-      const r = ws.addRow([l.code, l.name, l.unit, l.quantity, l.unit_price ?? null, null, [l.quantity_source, l.drawing_ref].filter(Boolean).join(" · ")]);
+      const r = ws.addRow([l.code, l.name, l.unit, l.quantity, l.unit_price ?? null, null, [l.quantity_source, l.drawing_ref].filter(Boolean).join(" · "), partSum(l, "vl"), partSum(l, "nc"), partSum(l, "may")]);
+      for (const c of [8, 9, 10]) r.getCell(c).numFmt = "#,##0";
       r.getCell(6).value = { formula: `ROUND(D${r.number}*E${r.number},0)`, result: l.amount };
       amountCells.push(`F${r.number}`);
     }
@@ -78,6 +83,26 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/du-an/[id]/du-to
   ws.addRow([]);
   for (const f of QUOTE_FORMULA) ws.addRow(["", f]).font = { italic: true, size: 9 };
   for (const sec of est.sections) { ws.addRow([]); ws.addRow(["", sec.title]).font = { bold: true }; const r = ws.addRow(["", sec.body ?? ""]); r.getCell(2).alignment = { wrapText: true }; }
+  // Sheet phân tích đơn giá: từng thành phần, hao phí, giá và nguồn
+  const withParts = lines.filter((l) => (l.cost_parts ?? []).length);
+  if (withParts.length) {
+    const an = wb.addWorksheet("Phân tích đơn giá");
+    an.columns = [{ width: 9 }, { width: 36 }, { width: 11 }, { width: 36 }, { width: 9 }, { width: 11 }, { width: 14 }, { width: 15 }, { width: 40 }];
+    an.addRow(["PHÂN TÍCH ĐƠN GIÁ THEO THÀNH PHẦN"]).font = { bold: true, size: 13 };
+    const h = an.addRow(["Mã", "Hạng mục", "Thành phần", "Tên (thư viện đơn giá)", "ĐVT", "Hao phí", "Đơn giá (đ)", "Thành tiền/đv (đ)", "Nguồn giá / định mức"]); h.font = { bold: true };
+    const KL: Record<string, string> = { vl: "Vật liệu", nc: "Nhân công", may: "Máy" };
+    for (const l of withParts) {
+      const first = an.rowCount + 1;
+      for (const p of l.cost_parts) {
+        const r = an.addRow([l.code, l.name, KL[p.kind], p.name, p.unit, p.coef, p.unit_price, null, p.source]);
+        r.getCell(8).value = { formula: `F${r.number}*G${r.number}`, result: p.coef * p.unit_price };
+        r.getCell(7).numFmt = "#,##0"; r.getCell(8).numFmt = "#,##0"; r.getCell(6).numFmt = "#,##0.####";
+      }
+      const t = an.addRow(["", `Đơn giá ${l.code} (/${l.unit})`, "", "", "", "", "", null, l.norm_source ? `Định mức: ${l.norm_source}` : ""]);
+      t.getCell(8).value = { formula: `SUM(H${first}:H${an.rowCount - 1})`, result: l.unit_price ?? 0 }; t.getCell(8).numFmt = "#,##0"; t.font = { bold: true };
+      an.addRow([]);
+    }
+  }
   const buf = await wb.xlsx.writeBuffer();
   return new NextResponse(new Uint8Array(buf as ArrayBuffer), {
     headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Content-Disposition": `attachment; filename="${fname}.xlsx"`, "Cache-Control": "private, no-store" },

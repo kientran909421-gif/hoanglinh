@@ -26,7 +26,7 @@ export default async function EstimatePage(props: PageProps<"/du-an/[id]/du-toan
   if (!project) notFound();
   const [est, stage] = await Promise.all([loadEstimate(supabase, id), quoteStage(supabase, id)]);
   const today = todayVN();
-  const { data: priceRows } = await supabase.from("price_items").select("id, name, unit, unit_price, source, valid_to")
+  const { data: priceRows } = await supabase.from("price_items").select("id, name, unit, unit_price, source, valid_to, category")
     .or(`valid_to.is.null,valid_to.gte.${today}`).order("name");
   const prices: PriceOpt[] = (priceRows ?? []).map((p) => ({ ...p, unit_price: Number(p.unit_price) }));
   const boqEditable = can(user, "boq.edit") && est.boq?.status === "draft" && (!est.quote || est.quote.status === "draft");

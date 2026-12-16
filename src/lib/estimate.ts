@@ -26,7 +26,7 @@ export async function loadEstimate(supabase: SupabaseClient, projectId: string) 
   if (error) throw new Error(error.message);
   if (!boq) return { boq: null, lines: [] as Line[], quote: null, sections: [], prev: null };
   const [lines, quote] = await Promise.all([
-    supabase.from("boq_lines").select("id, code, name, group_no, unit, formula, params, quantity, quantity_source, drawing_ref, price_item_id, unit_price, amount, note, sort, work_items(params)").eq("boq_id", boq.id).order("sort"),
+    supabase.from("boq_lines").select("id, code, name, group_no, unit, formula, params, quantity, quantity_source, drawing_ref, price_item_id, unit_price, amount, cost_parts, norm_source, note, sort, work_items(params)").eq("boq_id", boq.id).order("sort"),
     supabase.from("quotes").select("id, version, status, overhead_pct, management_pct, contingency_pct, profit_pct, vat_pct, valid_until, created_at").eq("boq_id", boq.id).order("version", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (lines.error) throw new Error(lines.error.message);

@@ -30,7 +30,7 @@ export async function createBoq(_p: BState, fd: FormData): Promise<BState> {
   let rows: Record<string, unknown>[];
   if (last) {
     // Chép từ bảng trước: QS chỉ cần cập nhật khối lượng/nguồn theo bản vẽ, phần chênh lệch hiện ở mục đối chiếu
-    const { data: old, error: eo } = await supabase.from("boq_lines").select("work_item_id, code, name, group_no, unit, formula, params, quantity, quantity_source, drawing_ref, price_item_id, unit_price, note, sort").eq("boq_id", last.id);
+    const { data: old, error: eo } = await supabase.from("boq_lines").select("work_item_id, code, name, group_no, unit, formula, params, quantity, quantity_source, drawing_ref, price_item_id, unit_price, cost_parts, norm_source, note, sort").eq("boq_id", last.id);
     if (eo) return { error: friendlyDbError(eo.message) };
     rows = (old ?? []).map((l) => ({ ...l, boq_id: boq.id }));
   } else {
@@ -53,7 +53,15 @@ const lineSchema = z.object({
   drawing_ref: z.string().trim().max(200),
   price_item_id: uuid.or(z.literal("")),
   note: z.string().trim().max(500),
+  parts: z.string().max(8000).default("[]"),
+  norm_source: z.string().trim().max(300).default(""),
 });
+const partSchema = z.array(z.object({
+  kind: z.enum(["vl", "nc", "may"]),
+  price_item_id: uuid,
+  coef: z.coerce.number().positive("Hệ số hao phí phải lớn hơn 0").finite(),
+})).max(30);
+export type CostPart = { kind: "vl" | "nc" | "may"; price_item_id: string; name: string; unit: string; coef: number; unit_price: number; source: string };
 
 export async function saveLine(_p: BState, fd: FormData): Promise<BState> {
   const user = await getCurrentUser();
@@ -64,9 +72,31 @@ export async function saveLine(_p: BState, fd: FormData): Promise<BState> {
   if (d.quantity > 0 && !d.quantity_source) return { error: "Ghi nguồn khối lượng (bản vẽ, số liệu khảo sát…)." };
   let params: Record<string, number> = {};
   try { params = JSON.parse(d.params || "{}"); } catch { return { error: "Tham số không hợp lệ." }; }
+  let partsIn: z.infer<typeof partSchema>;
+  try {
+    const pp = partSchema.safeParse(JSON.parse(d.parts || "[]"));
+    if (!pp.success) return { error: pp.error.issues[0].message };
+    partsIn = pp.data;
+  } catch { return { error: "Thành phần đơn giá không hợp lệ." }; }
   const supabase = await createClient();
   let unit_price: number | null = null;
-  if (d.price_item_id) {
+  const cost_parts: CostPart[] = [];
+  if (partsIn.length > 0) {
+    // Tách đơn giá: Σ hệ số hao phí × đơn giá thư viện (chụp lại giá lúc chọn)
+    if (d.price_item_id) return { error: "Chọn hoặc đơn giá gộp, hoặc tách thành phần, không chọn cả hai." };
+    if (partsIn.some((p) => p.coef !== 1) && !d.norm_source) return { error: "Ghi nguồn định mức hao phí (vd. Định mức 12/2021/TT-BXD mã …, hoặc định mức nội bộ công ty)." };
+    const today = todayVN();
+    const { data: pis, error: pe } = await supabase.from("price_items").select("id, name, unit, unit_price, source, valid_to").in("id", [...new Set(partsIn.map((p) => p.price_item_id))]);
+    if (pe) return { error: friendlyDbError(pe.message) };
+    const byId = new Map((pis ?? []).map((p) => [p.id, p]));
+    for (const p of partsIn) {
+      const pi = byId.get(p.price_item_id);
+      if (!pi) return { error: "Không tìm thấy đơn giá thành phần." };
+      if (pi.valid_to && pi.valid_to < today) return { error: `Đơn giá "${pi.name}" đã hết hạn.` };
+      cost_parts.push({ kind: p.kind, price_item_id: pi.id, name: pi.name, unit: pi.unit, coef: p.coef, unit_price: Number(pi.unit_price), source: pi.source });
+    }
+    unit_price = Math.round(cost_parts.reduce((s, p) => s + p.coef * p.unit_price, 0) * 100) / 100;
+  } else if (d.price_item_id) {
     const today = todayVN();
     const { data: pi } = await supabase.from("price_items").select("unit_price, valid_to").eq("id", d.price_item_id).maybeSingle();
     if (!pi) return { error: "Không tìm thấy đơn giá." };
@@ -76,6 +106,7 @@ export async function saveLine(_p: BState, fd: FormData): Promise<BState> {
   const { error } = await supabase.from("boq_lines").update({
     quantity: d.quantity, params, quantity_source: d.quantity_source || null, drawing_ref: d.drawing_ref || null,
     price_item_id: d.price_item_id || null, unit_price, note: d.note || null,
+    cost_parts, norm_source: cost_parts.length ? d.norm_source || null : null,
   }).eq("id", d.line_id);
   if (error) return { error: friendlyDbError(error.message) };
   revalidatePath(`/du-an/${d.project_id}/du-toan`);
