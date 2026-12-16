@@ -46,6 +46,8 @@ export default async function ProjectPage(props: PageProps<"/du-an/[id]">) {
         <nav className="mt-3 flex flex-wrap gap-2 text-sm">
           <Link href={`/du-an/${p.id}/nhu-cau`} className="btn-secondary">Phỏng vấn nhu cầu (AI)</Link>
           <Link href={`/du-an/${p.id}/khao-sat`} className="btn-secondary">Khảo sát hiện trạng</Link>
+          <Link href={`/du-an/${p.id}/nhiem-vu`} className="btn-secondary">Nhiệm vụ thiết kế</Link>
+          <Link href={`/du-an/${p.id}/du-toan`} className="btn-secondary">Dự toán và báo giá</Link>
         </nav>
       </div>
 

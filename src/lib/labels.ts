@@ -34,3 +34,15 @@ export function friendlyDbError(message: string) {
   if (/duplicate key/i.test(message)) return "Dữ liệu bị trùng.";
   return message;
 }
+
+export const PRICE_CATEGORIES: Record<string, string> = {
+  vat_lieu: "Vật liệu",
+  nhan_cong: "Nhân công",
+  may_thi_cong: "Máy thi công",
+  thiet_bi: "Thiết bị",
+  van_chuyen: "Vận chuyển",
+  khac: "Khác",
+};
+
+export const vnd = (n: number | null | undefined) =>
+  n === null || n === undefined ? "—" : new Intl.NumberFormat("vi-VN").format(Math.round(n));

@@ -10,6 +10,7 @@ const NAV: { href: string; label: string; perm?: string }[] = [
   { href: "/", label: "Tổng quan" },
   { href: "/du-an", label: "Dự án" },
   { href: "/khach-hang", label: "Khách hàng", perm: "customer.view" },
+  { href: "/don-gia", label: "Đơn giá", perm: "price.view" },
   { href: "/cai-dat", label: "Cài đặt", perm: "template.edit" },
 ];
 
