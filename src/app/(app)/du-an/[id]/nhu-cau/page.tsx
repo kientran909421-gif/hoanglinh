@@ -4,7 +4,7 @@ import { requireUser, can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { loadCustomerContext, factStatus } from "@/lib/ai/customer-agent";
 import { aiConfigured } from "@/lib/ai/client";
-import { AgentInput, ConfirmFact, ManualField } from "./client";
+import { AgentInput, ConfirmFact, ManualField, PhotoField } from "./client";
 
 export const metadata = { title: "Phỏng vấn nhu cầu" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,6 +30,15 @@ export default async function RequirementPage(props: PageProps<"/du-an/[id]/nhu-
     supabase.from("open_issues").select("id, item_code, question, status, raised_by_ai").eq("project_id", id).eq("status", "open").order("created_at"),
   ]);
   if (hist.error) throw new Error(hist.error.message);
+
+  // Ảnh của các mục kiểu ảnh (vd. ảnh công trình tham khảo khách thích)
+  const { data: pdocs } = await supabase.from("documents").select("id, item_code, title, document_versions(storage_path, version)")
+    .eq("project_id", id).eq("discipline", "nhu_cau").eq("kind", "photo").order("created_at");
+  const plist = (pdocs ?? []).map((d) => ({ id: d.id, item_code: d.item_code as string, title: d.title,
+    path: (d.document_versions as { storage_path: string; version: number }[]).sort((a, b) => b.version - a.version)[0]?.storage_path })).filter((p) => p.path);
+  const signed = plist.length ? (await supabase.storage.from("project-files").createSignedUrls(plist.map((p) => p.path!), 3600)).data ?? [] : [];
+  const photosBy = new Map<string, { id: string; url: string; title: string }[]>();
+  plist.forEach((p, i) => { const url = signed[i]?.signedUrl; if (url) photosBy.set(p.item_code, [...(photosBy.get(p.item_code) ?? []), { id: p.id, url, title: p.title }]); });
 
   const chat = (hist.data ?? []).flatMap((m) => {
     const blocks = m.content as Block[];
@@ -71,7 +80,11 @@ export default async function RequirementPage(props: PageProps<"/du-an/[id]/nhu-
                         <span>{s.item.label}{s.item.required && <span className="text-red-700"> *</span>}{s.item.unit ? <span className="text-stone-500"> ({s.item.unit})</span> : null}</span>
                         {s.state === "proposed" && <span className="shrink-0 rounded bg-amber-50 px-1.5 text-xs text-amber-800">AI đề xuất: {fmt(s.proposed[0].value)}</span>}
                       </div>
-                      {editable
+                      {s.item.data_type === "photo"
+                        ? (editable
+                          ? <PhotoField projectId={id} userId={user.id} code={s.item.code} label={s.item.label} photos={photosBy.get(s.item.code) ?? []} />
+                          : <div className="flex flex-wrap gap-2">{(photosBy.get(s.item.code) ?? []).map((p) => <a key={p.id} href={p.url} target="_blank" rel="noreferrer">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={p.url} alt={p.title} className="h-24 w-24 rounded border object-cover" /></a>)}</div>)
+                        : editable
                         ? <ManualField projectId={id} code={s.item.code} current={s.confirmed ? fmt(s.confirmed.value) : ""} options={s.item.options} />
                         : <div className="text-stone-700">{s.confirmed ? fmt(s.confirmed.value) : "—"}</div>}
                     </li>

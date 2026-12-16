@@ -211,6 +211,14 @@ await test('Audit log ghi lại thay đổi kèm người thực hiện', () => 
 }));
 
 
+await test('Kinh doanh lưu được ảnh tham khảo nhu cầu, không lưu được bản vẽ kiến trúc', () => as(U.sales, async () => {
+  const [{ id: d }] = await q(`insert into documents (project_id, kind, discipline, title, item_code, created_by)
+    values ($1,'photo','nhu_cau','Ảnh tham khảo','KT.tham_khao',$2) returning id`, [projectId, U.sales]);
+  await q(`insert into document_versions (document_id, version, storage_path, uploaded_by) values ($1,1,'x/ghi-chu-nhu-cau/a.jpg',$2)`, [d, U.sales]);
+  await fails(q(`insert into documents (project_id, kind, discipline, title, created_by)
+    values ($1,'drawing','kien_truc','Mặt bằng',$2)`, [projectId, U.sales]), /row-level security/);
+}));
+
 await test('Dashboard view chỉ hiện dự án người xem được phép', async () => {
   await as(U.owner, async () => {
     const rows = await q(`select current_step, phase from project_progress`);

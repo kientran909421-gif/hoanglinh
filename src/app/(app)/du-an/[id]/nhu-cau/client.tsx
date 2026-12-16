@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { sendToCustomerAgent, confirmFact, saveManualFact, type AgentState } from "./actions";
 import { DictateButton } from "@/components/dictate-button";
 import { createClient } from "@/lib/supabase/client";
@@ -104,5 +105,61 @@ export function ConfirmFact({ projectId, factId, value }: { projectId: string; f
       {!editing && <button type="button" onClick={() => setEditing(true)} className="btn-secondary px-2 py-1 text-xs">Sửa</button>}
       {state.error && <span role="alert" className="text-xs text-red-700">{state.error}</span>}
     </form>
+  );
+}
+
+// Mục kiểu ảnh (vd. ảnh công trình tham khảo khách thích): tải ảnh lên, lưu thành tài liệu dự án.
+export function PhotoField({ projectId, userId, code, label, photos }: {
+  projectId: string; userId: string; code: string; label: string; photos: { id: string; url: string; title: string }[];
+}) {
+  const supabase = useMemo(() => createClient(), []);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function onFiles(files: FileList | null) {
+    if (!files?.length) return;
+    setBusy(true); setErr(null);
+    try {
+      let n = 0;
+      for (const f of Array.from(files).slice(0, 10)) {
+        const blob = await shrinkImage(f);
+        const path = `${projectId}/ghi-chu-nhu-cau/tham-khao/${crypto.randomUUID()}.jpg`;
+        const up = await supabase.storage.from("project-files").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+        if (up.error) throw new Error(up.error.message);
+        const docId = crypto.randomUUID();
+        const d = await supabase.from("documents").insert({ id: docId, project_id: projectId, kind: "photo", discipline: "nhu_cau", item_code: code, title: `${label} – ${f.name}`, created_by: userId });
+        if (d.error) throw new Error(d.error.message);
+        const v = await supabase.from("document_versions").insert({ document_id: docId, version: 1, storage_path: path, mime: "image/jpeg", size_bytes: blob.size, uploaded_by: userId });
+        if (v.error) throw new Error(v.error.message);
+        n++;
+      }
+      // Ghi nhận mục checklist đã có ảnh (dữ liệu khách cung cấp)
+      const fd = new FormData();
+      fd.set("project_id", projectId); fd.set("item_code", code); fd.set("value", `${photos.length + n} ảnh tham khảo`);
+      const r = await saveManualFact({}, fd);
+      if (r.error) throw new Error(r.error);
+      router.refresh();
+    } catch (e) {
+      setErr("Không tải được ảnh: " + (e as Error).message);
+    } finally { setBusy(false); }
+  }
+  return (
+    <div className="mt-1 space-y-2">
+      {photos.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {photos.map((p) => (
+            <a key={p.id} href={p.url} target="_blank" rel="noreferrer" title={p.title}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt={p.title} className="h-24 w-24 rounded border object-cover" />
+            </a>
+          ))}
+        </div>
+      )}
+      <label className="btn-secondary inline-block cursor-pointer text-sm">
+        {busy ? "Đang tải ảnh…" : "📷 Tải ảnh lên"}
+        <input type="file" accept="image/*" multiple className="hidden" disabled={busy} onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
+      </label>
+      {err && <p role="alert" className="text-xs text-red-700">{err}</p>}
+    </div>
   );
 }
