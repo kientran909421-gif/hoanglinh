@@ -47,4 +47,4 @@ begin
   insert into profiles (id, org_id, full_name, role_code) values (uid, oid, p_full_name, 'owner');
   return oid;
 end $$;
-revoke all on function bootstrap_owner(text,text,text) from public;
+revoke all on function bootstrap_owner(text,text,text) from public, anon, authenticated;
