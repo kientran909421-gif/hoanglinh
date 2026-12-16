@@ -68,13 +68,13 @@ async function test(name, fn) {
 // ---------- Kiểm thử ----------
 let customerId, projectId;
 
-await test('Kinh doanh tạo được khách hàng và dự án; dự án sinh 16 bước', () => as(U.sales, async () => {
+await test('Kinh doanh tạo được khách hàng và dự án; dự án sinh 18 bước', () => as(U.sales, async () => {
   [{ id: customerId }] = await q(`insert into customers (org_id, full_name, phone, created_by)
     values ($1, 'Nguyễn Văn A', '0900000000', $2) returning id`, [ORG, U.sales]);
   [{ id: projectId }] = await q(`insert into projects (org_id, code, customer_id, name, created_by)
     values ($1, 'BN-001', $2, 'Nhà phố anh A', $3) returning id`, [ORG, customerId, U.sales]);
   const steps = await q(`select step_no, status from project_steps where project_id = $1 order by step_no`, [projectId]);
-  assert.equal(steps.length, 16);
+  assert.equal(steps.length, 18);
   assert.equal(steps[0].status, 'completed');
   assert.equal(steps[1].status, 'in_progress');
 }));
@@ -216,7 +216,7 @@ await test('Dashboard view chỉ hiện dự án người xem được phép', a
     const rows = await q(`select current_step, phase from project_progress`);
     assert.equal(rows.length, 1);
     assert.equal(rows[0].current_step, 12);
-    assert.equal(rows[0].phase, 'thiet_ke');
+    assert.equal(rows[0].phase, 'bao_gia');
   });
   await as(U.outsider, async () => assert.equal((await q(`select * from project_progress`)).length, 0));
 });

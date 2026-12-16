@@ -6,8 +6,9 @@ export const metadata = { title: "Tổng quan" };
 const PHASES: Record<string, string> = {
   tiep_nhan: "Tiếp nhận",
   khao_sat: "Đang khảo sát",
-  thiet_ke: "Đang thiết kế",
-  du_toan: "Đang dự toán",
+  phuong_an: "Đang phác thảo",
+  bao_gia: "Đang báo giá",
+  thiet_ke: "Đang thiết kế chi tiết",
   xuat_ho_so: "Xuất hồ sơ",
   hoan_thanh: "Hoàn thành",
 };
@@ -26,8 +27,9 @@ export default async function DashboardPage() {
   const stats = [
     { label: "Tổng dự án", value: rows.length },
     { label: "Đang khảo sát", value: count("khao_sat") },
-    { label: "Đang thiết kế", value: count("thiet_ke") },
-    { label: "Đang dự toán", value: count("du_toan") },
+    { label: "Đang phác thảo", value: count("phuong_an") },
+    { label: "Đang báo giá", value: count("bao_gia") },
+    { label: "Thiết kế chi tiết", value: count("thiet_ke") },
     { label: "Chờ duyệt", value: rows.filter((r) => r.waiting_approval).length },
     { label: "Việc quá hạn", value: rows.reduce((s, r) => s + Number(r.overdue_count ?? 0), 0) },
   ];
@@ -35,7 +37,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Chào {user.fullName}</h1>
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
         {stats.map((s) => (
           <div key={s.label} className="card">
             <div className="text-xs text-stone-500">{s.label}</div>

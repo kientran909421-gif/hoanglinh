@@ -16,11 +16,11 @@ function Hidden({ v }: { v: Record<string, string> }) {
   return <>{Object.entries(v).map(([k, val]) => <input key={k} type="hidden" name={k} value={val} />)}</>;
 }
 
-export function CreateBoqButton({ projectId }: { projectId: string }) {
+export function CreateBoqButton({ projectId, label = "Tạo bảng khối lượng" }: { projectId: string; label?: string }) {
   const [s, a, p] = useActionState<BState, FormData>(createBoq, {});
   return (
     <form action={a} className="flex items-center gap-2"><Hidden v={{ project_id: projectId }} />
-      <button className="btn-primary" disabled={p}>{p ? "Đang tạo…" : "Tạo bảng khối lượng"}</button>
+      <button className="btn-primary" disabled={p}>{p ? "Đang tạo…" : label}</button>
       {s.error && <span role="alert" className="text-sm text-red-700">{s.error}</span>}
     </form>
   );

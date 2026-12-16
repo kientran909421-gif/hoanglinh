@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser, can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { todayVN, vnd } from "@/lib/labels";
-import { loadEstimate, GROUP_NAMES } from "@/lib/estimate";
+import { loadEstimate, quoteStage, GROUP_NAMES, SKETCH_NOTE } from "@/lib/estimate";
 import { quoteTotals, QUOTE_FORMULA } from "@/lib/quote";
 import { CreateBoqButton, LineEditor, QuoteForm, SectionEditor, SubmitQuote, type PriceOpt } from "./client";
 
@@ -24,7 +24,7 @@ export default async function EstimatePage(props: PageProps<"/du-an/[id]/du-toan
   const supabase = await createClient();
   const { data: project } = await supabase.from("projects").select("id, code, name").eq("id", id).maybeSingle();
   if (!project) notFound();
-  const est = await loadEstimate(supabase, id);
+  const [est, stage] = await Promise.all([loadEstimate(supabase, id), quoteStage(supabase, id)]);
   const today = todayVN();
   const { data: priceRows } = await supabase.from("price_items").select("id, name, unit, unit_price, source, valid_to")
     .or(`valid_to.is.null,valid_to.gte.${today}`).order("name");
@@ -40,6 +40,11 @@ export default async function EstimatePage(props: PageProps<"/du-an/[id]/du-toan
       <div>
         <Link href={`/du-an/${id}`} className="text-sm text-stone-500">← {project.code} {project.name}</Link>
         <h1 className="text-2xl font-semibold">Bóc khối lượng, dự toán và báo giá</h1>
+        {stage.sketchBased && (
+          <p className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+            <b>Báo giá theo phương án phác thảo.</b> {SKETCH_NOTE} Ghi nguồn khối lượng dạng &quot;Phác thảo v1 – mặt bằng tầng 1&quot;.
+          </p>
+        )}
         <p className="text-sm text-stone-600">Khối lượng do QS nhập kèm nguồn (bản vẽ hoặc số liệu khảo sát); công thức chỉ hỗ trợ tính. Đơn giá chỉ lấy từ thư viện có nguồn. Dòng có khối lượng 0 không đưa vào báo giá.</p>
       </div>
       {!est.boq ? (
@@ -47,6 +52,13 @@ export default async function EstimatePage(props: PageProps<"/du-an/[id]/du-toan
       ) : (
         <>
           {prices.length === 0 && <p className="card text-amber-900">Thư viện đơn giá đang trống. <Link href="/don-gia" className="underline">Nhập đơn giá</Link> trước khi gán giá cho hạng mục.</p>}
+          {est.quote && est.quote.status !== "draft" && est.quote.status !== "for_review" && can(user, "boq.edit") && (
+            <div className="card flex flex-wrap items-center gap-3 text-sm">
+              <span>{stage.sketchBased ? "Báo giá đã duyệt. Khi có bản vẽ kỹ thuật, lập bảng mới để đối chiếu." : "Hồ sơ kỹ thuật đã duyệt: lập bảng khối lượng theo bản vẽ để đối chiếu với báo giá phác thảo."}</span>
+              <CreateBoqButton projectId={id} label={`Lập bảng khối lượng v${est.boq.version + 1} (chép từ v${est.boq.version})`} />
+            </div>
+          )}
+          {est.prev && <CompareTable prev={est.prev} lines={est.lines} version={est.boq.version} />}
           <section className="card overflow-x-auto p-0">
             <div className="flex items-center justify-between px-3 pt-3">
               <h2 className="font-semibold">Bảng khối lượng v{est.boq.version}</h2>
@@ -93,5 +105,45 @@ export default async function EstimatePage(props: PageProps<"/du-an/[id]/du-toan
         </>
       )}
     </div>
+  );
+}
+
+// Đối chiếu bảng khối lượng hiện tại với phiên bản trước (vd. phác thảo ↔ bản vẽ kỹ thuật)
+function CompareTable({ prev, lines, version }: {
+  prev: { version: number; lines: { code: string; name: string; quantity: number; unit_price: number | null; amount: number }[] };
+  lines: { code: string; name: string; quantity: number; unit_price: number | null; amount: number }[];
+  version: number;
+}) {
+  const old = new Map(prev.lines.map((l) => [l.code, l]));
+  const codes = [...new Set([...prev.lines.map((l) => l.code), ...lines.map((l) => l.code)])];
+  const cur = new Map(lines.map((l) => [l.code, l]));
+  const rows = codes.map((c) => ({ c, a: old.get(c), b: cur.get(c) }))
+    .filter(({ a, b }) => (a?.quantity ?? 0) !== (b?.quantity ?? 0) || (a?.unit_price ?? null) !== (b?.unit_price ?? null));
+  const sum = (ls: { amount: number }[]) => ls.reduce((s, l) => s + l.amount, 0);
+  const delta = sum(lines) - sum(prev.lines);
+  return (
+    <section className="card overflow-x-auto">
+      <h2 className="font-semibold">Đối chiếu v{prev.version} → v{version}</h2>
+      <p className="text-sm">Chi phí trực tiếp: {vnd(sum(prev.lines))} đ → {vnd(sum(lines))} đ ·{" "}
+        <b className={delta > 0 ? "text-red-700" : delta < 0 ? "text-green-700" : ""}>{delta > 0 ? "+" : ""}{vnd(delta)} đ</b>
+        {sum(prev.lines) > 0 && <> ({delta > 0 ? "+" : ""}{((delta / sum(prev.lines)) * 100).toFixed(1)}%)</>}</p>
+      {rows.length === 0 ? <p className="text-sm text-stone-500">Chưa có hạng mục nào thay đổi.</p> : (
+        <table className="mt-2 w-full text-sm">
+          <thead className="text-left text-stone-500"><tr><th className="px-2">Mã</th><th className="px-2">Hạng mục</th><th className="px-2 text-right">KL v{prev.version}</th><th className="px-2 text-right">KL v{version}</th><th className="px-2 text-right">Chênh thành tiền</th></tr></thead>
+          <tbody>
+            {rows.map(({ c, a, b }) => {
+              const d = (b?.amount ?? 0) - (a?.amount ?? 0);
+              return (
+                <tr key={c} className="border-t border-stone-100">
+                  <td className="px-2 font-mono text-xs">{c}</td><td className="px-2">{(b ?? a)!.name}</td>
+                  <td className="px-2 text-right font-mono">{a?.quantity ?? "—"}</td><td className="px-2 text-right font-mono">{b?.quantity ?? "—"}</td>
+                  <td className={`px-2 text-right font-mono ${d > 0 ? "text-red-700" : d < 0 ? "text-green-700" : ""}`}>{d > 0 ? "+" : ""}{vnd(d)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
   );
 }

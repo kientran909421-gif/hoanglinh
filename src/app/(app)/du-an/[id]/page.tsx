@@ -68,7 +68,7 @@ export default async function ProjectPage(props: PageProps<"/du-an/[id]">) {
       )}
 
       <section className="card p-0">
-        <h2 className="px-4 pt-4 font-semibold">Quy trình 16 bước</h2>
+        <h2 className="px-4 pt-4 font-semibold">Quy trình 18 bước</h2>
         <ol className="mt-2 divide-y divide-stone-100">
           {(steps.data ?? []).map((s) => {
             const ws = s.workflow_steps as unknown as { name_vi: string; requires_approval: boolean; roles: { name_vi: string } | null };

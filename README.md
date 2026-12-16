@@ -1,6 +1,6 @@
 # Hoàng Linh – Quản lý dự án thiết kế & thi công nhà ở
 
-Ứng dụng nội bộ: tiếp nhận khách, khảo sát hiện trạng (điện thoại, offline), nhiệm vụ thiết kế, bóc khối lượng, dự toán và báo giá; quy trình 16 bước có phê duyệt. AI (Claude) chỉ **đề xuất**, người có thẩm quyền xác nhận.
+Ứng dụng nội bộ: tiếp nhận khách, khảo sát hiện trạng (điện thoại, offline), nhiệm vụ thiết kế, bóc khối lượng, dự toán và báo giá; quy trình 18 bước "báo giá theo phác thảo trước, bản vẽ chi tiết sau" có phê duyệt. AI (Claude) chỉ **đề xuất**, người có thẩm quyền xác nhận.
 
 ## Công nghệ
 Next.js 16 (App Router) · Supabase (Postgres + RLS, Auth, Storage, Singapore) · Claude API (`claude-opus-5-5`) · Vercel.

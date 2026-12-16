@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { loadEstimate, GROUP_NAMES } from "@/lib/estimate";
+import { loadEstimate, quoteStage, GROUP_NAMES, SKETCH_NOTE } from "@/lib/estimate";
 import { quoteTotals, QUOTE_FORMULA } from "@/lib/quote";
 import { QuotePdf } from "@/lib/pdf/quote-pdf";
 
@@ -18,7 +18,8 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/du-an/[id]/du-to
   const supabase = await createClient();
   const { data: project } = await supabase.from("projects").select("code, name, site_address, customers(full_name)").eq("id", id).maybeSingle();
   if (!project) return NextResponse.json({ error: "Không tìm thấy dự án hoặc không có quyền" }, { status: 404 });
-  const est = await loadEstimate(supabase, id);
+  const [est, stage] = await Promise.all([loadEstimate(supabase, id), quoteStage(supabase, id)]);
+  const title = stage.sketchBased ? "BÁO GIÁ CHI TIẾT THEO PHƯƠNG ÁN PHÁC THẢO" : "BÁO GIÁ THIẾT KẾ – THI CÔNG";
   if (!est.quote) return NextResponse.json({ error: "Chưa có báo giá" }, { status: 404 });
   const q = est.quote;
   const totals = quoteTotals(est.lines, q);
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/du-an/[id]/du-to
     const buf = await renderToBuffer(QuotePdf({
       project: { code: project.code, name: project.name, site_address: project.site_address, customer },
       quote: { version: q.version, status: q.status, valid_until: q.valid_until, pct: q },
-      lines, totals, sections: est.sections,
+      lines, totals, sections: est.sections, title, basisNote: stage.sketchBased ? SKETCH_NOTE : null,
     }));
     return new NextResponse(new Uint8Array(buf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${fname}.pdf"`, "Cache-Control": "private, no-store" } });
   }
@@ -40,7 +41,8 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/du-an/[id]/du-to
   wb.creator = user.fullName;
   const ws = wb.addWorksheet("Báo giá", { pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
   ws.columns = [{ width: 9 }, { width: 48 }, { width: 9 }, { width: 12 }, { width: 15 }, { width: 18 }, { width: 34 }];
-  ws.addRow(["BÁO GIÁ THIẾT KẾ – THI CÔNG"]).font = { bold: true, size: 14 };
+  ws.addRow([title]).font = { bold: true, size: 14 };
+  if (stage.sketchBased) { const n = ws.addRow([SKETCH_NOTE]); n.font = { italic: true, color: { argb: "FF92400E" } }; }
   if (!approved) ws.addRow(["BẢN NHÁP – CHƯA DUYỆT, KHÔNG GỬI KHÁCH"]).font = { bold: true, color: { argb: "FFB91C1C" } };
   ws.addRow([`Công trình: ${project.name} (${project.code})`]);
   ws.addRow([`Địa điểm: ${project.site_address ?? "—"}`]);

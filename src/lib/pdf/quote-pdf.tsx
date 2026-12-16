@@ -26,6 +26,8 @@ export type QuotePdfInput = {
   lines: { code: string; name: string; unit: string; quantity: number; unit_price: number | null; amount: number; group: string }[];
   totals: ReturnType<typeof quoteTotals>;
   sections: { title: string; body: string | null }[];
+  title: string;
+  basisNote: string | null;
 };
 
 export function QuotePdf(d: QuotePdfInput) {
@@ -39,7 +41,8 @@ export function QuotePdf(d: QuotePdfInput) {
   return (
     <Document title={`Báo giá ${d.project.code}`}>
       <Page size="A4" style={s.page}>
-        <Text style={s.h1}>BÁO GIÁ THIẾT KẾ – THI CÔNG</Text>
+        <Text style={s.h1}>{d.title}</Text>
+        {d.basisNote && <Text style={{ color: "#92400e", fontStyle: "italic", textAlign: "center", marginTop: 3 }}>{d.basisNote}</Text>}
         {!approved && <Text style={s.draft}>BẢN NHÁP – CHƯA DUYỆT, KHÔNG GỬI KHÁCH</Text>}
         <Text style={s.meta}>
           Công trình: {d.project.name} ({d.project.code}){"\n"}Địa điểm: {d.project.site_address ?? "—"}{"\n"}Chủ đầu tư: {d.project.customer}{"\n"}

@@ -5,6 +5,7 @@ import { getCurrentUser, can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyDbError, todayVN } from "@/lib/labels";
 import quoteTemplate from "@/data/defaults/quote-template.json";
+import { quoteStage } from "@/lib/estimate";
 
 export type BState = { error?: string; ok?: boolean };
 const uuid = z.string().uuid();
@@ -18,13 +19,27 @@ export async function createBoq(_p: BState, fd: FormData): Promise<BState> {
   const { data: wi, error: e0 } = await supabase.from("work_items").select("id, code, name, group_no, unit, formula, params").eq("active", true).order("code");
   if (e0) return { error: e0.message };
   if (!wi?.length) return { error: "Chưa có danh mục công việc. Chủ doanh nghiệp vào Cài đặt → Nạp mẫu mặc định." };
-  const { data: last } = await supabase.from("boqs").select("version").eq("project_id", pid.data).order("version", { ascending: false }).limit(1).maybeSingle();
+  const { data: last } = await supabase.from("boqs").select("id, version").eq("project_id", pid.data).order("version", { ascending: false }).limit(1).maybeSingle();
+  if (last) {
+    // Bảng mới chỉ được lập khi báo giá của bảng hiện tại đã duyệt (vd. lập lại theo bản vẽ kỹ thuật)
+    const { data: lq } = await supabase.from("quotes").select("status").eq("boq_id", last.id).order("version", { ascending: false }).limit(1).maybeSingle();
+    if (!lq || lq.status === "draft" || lq.status === "for_review") return { error: "Bảng khối lượng hiện tại vẫn đang soạn hoặc chờ duyệt; sửa trực tiếp trên bảng đó." };
+  }
   const { data: boq, error: e1 } = await supabase.from("boqs").insert({ project_id: pid.data, version: (last?.version ?? 0) + 1, created_by: user.id }).select("id").single();
   if (e1) return { error: friendlyDbError(e1.message) };
-  const { error: e2 } = await supabase.from("boq_lines").insert(wi.map((w, i) => ({
-    boq_id: boq.id, work_item_id: w.id, code: w.code, name: w.name, group_no: w.group_no, unit: w.unit,
-    formula: w.formula, params: {}, quantity: 0, sort: i,
-  })));
+  let rows: Record<string, unknown>[];
+  if (last) {
+    // Chép từ bảng trước: QS chỉ cần cập nhật khối lượng/nguồn theo bản vẽ, phần chênh lệch hiện ở mục đối chiếu
+    const { data: old, error: eo } = await supabase.from("boq_lines").select("work_item_id, code, name, group_no, unit, formula, params, quantity, quantity_source, drawing_ref, price_item_id, unit_price, note, sort").eq("boq_id", last.id);
+    if (eo) return { error: friendlyDbError(eo.message) };
+    rows = (old ?? []).map((l) => ({ ...l, boq_id: boq.id }));
+  } else {
+    rows = wi.map((w, i) => ({
+      boq_id: boq.id, work_item_id: w.id, code: w.code, name: w.name, group_no: w.group_no, unit: w.unit,
+      formula: w.formula, params: {}, quantity: 0, sort: i,
+    }));
+  }
+  const { error: e2 } = await supabase.from("boq_lines").insert(rows);
   if (e2) return { error: friendlyDbError(e2.message) };
   revalidatePath(`/du-an/${pid.data}/du-toan`);
   return { ok: true };
@@ -103,7 +118,8 @@ export async function saveSection(_p: BState, fd: FormData): Promise<BState> {
   return { ok: true };
 }
 
-// Gửi duyệt báo giá qua cổng phê duyệt bước 15; khi duyệt, báo giá chuyển "approved".
+// Gửi duyệt báo giá qua cổng phê duyệt bước 12 (theo phác thảo) hoặc 18 (bản cuối theo bản vẽ);
+// khi duyệt, báo giá chuyển "approved".
 export async function submitQuote(_p: BState, fd: FormData): Promise<BState> {
   const user = await getCurrentUser();
   if (!user || !can(user, "quote.edit")) return { error: "Bạn không có quyền gửi duyệt." };
@@ -114,12 +130,13 @@ export async function submitQuote(_p: BState, fd: FormData): Promise<BState> {
   const bl = ((lines?.boqs as unknown as { boq_lines: { quantity: number; unit_price: number | null }[] } | null)?.boq_lines ?? []);
   if (!bl.some((l) => Number(l.quantity) > 0)) return { error: "Bảng khối lượng chưa có hạng mục nào." };
   if (bl.some((l) => Number(l.quantity) > 0 && l.unit_price === null)) return { error: "Còn hạng mục chưa có đơn giá." };
+  const stage = await quoteStage(supabase, ids.data.project_id);
   const { error } = await supabase.rpc("request_approval", {
-    p_project: ids.data.project_id, p_step: 15, p_object_type: "quote", p_object_id: ids.data.quote_id, p_note: "Duyệt báo giá",
+    p_project: ids.data.project_id, p_step: stage.approvalStep, p_object_type: "quote", p_object_id: ids.data.quote_id, p_note: "Duyệt báo giá",
   });
   if (error) {
     const msg = friendlyDbError(error.message);
-    return { error: /Chỉ gửi duyệt khi bước/.test(msg) ? `${msg}. Hãy bấm "Bắt đầu" ở bước 15 "Phê duyệt báo giá" trên trang dự án trước.` : msg };
+    return { error: /Chỉ gửi duyệt khi bước/.test(msg) ? `${msg}. Hãy bấm "Bắt đầu" ở bước ${stage.approvalStep} "${stage.approvalStep === 12 ? "Phê duyệt báo giá" : "Đối chiếu báo giá theo bản vẽ"}" trên trang dự án trước.` : msg };
   }
   await supabase.from("quotes").update({ status: "for_review" }).eq("id", ids.data.quote_id);
   revalidatePath(`/du-an/${ids.data.project_id}/du-toan`);
