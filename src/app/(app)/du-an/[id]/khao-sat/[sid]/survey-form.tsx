@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { runOrQueue } from "@/lib/offline-queue";
 import { type SurveyItem, type SurveyFact, type SurveyPhoto, SOURCE_LABEL, isVisible, surveyGaps, valueText } from "@/lib/survey";
 
 type Props = {
@@ -50,13 +51,18 @@ export function SurveyForm(p: Props) {
     }
     if (prev && valueText(prev.value) === String(value) && prev.source === source) return null;
     const row = {
-      client_id: crypto.randomUUID(), project_id: p.projectId, survey_id: p.surveyId, item_code: item.code,
+      id: crypto.randomUUID(), client_id: crypto.randomUUID(), project_id: p.projectId, survey_id: p.surveyId, item_code: item.code,
       value, unit: item.unit, source, verify: "chua_xac_minh", note: note.trim() || null,
       supersedes: prev?.id ?? null, created_by: p.userId,
     };
-    const { data, error } = await supabase.from("facts").insert(row).select("id, item_code, value, unit, source, verify, note, created_at").single();
-    if (error) return error.message.includes("row-level") ? "Bạn không có quyền ghi phiếu này." : "Lỗi lưu: " + error.message;
-    setFacts((m) => new Map(m).set(item.code, data as SurveyFact));
+    try {
+      await runOrQueue(supabase, { kind: "insert", table: "facts", row, conflict: "id" });
+    } catch (e) {
+      const m = (e as { message?: string }).message ?? "";
+      return m.includes("row-level") ? "Bạn không có quyền ghi phiếu này." : "Lỗi lưu: " + m;
+    }
+    const local: SurveyFact = { id: row.id, item_code: item.code, value, unit: item.unit, source, verify: "chua_xac_minh", note: row.note, created_at: new Date().toISOString() };
+    setFacts((m) => new Map(m).set(item.code, local));
     return null;
   }
 
@@ -64,17 +70,20 @@ export function SurveyForm(p: Props) {
     const blob = await shrinkImage(file);
     const ext = blob.type === "image/jpeg" ? "jpg" : (file.name.split(".").pop() ?? "bin").toLowerCase();
     const path = `${p.projectId}/survey/${p.surveyId}/${item.code}/${crypto.randomUUID()}.${ext}`;
-    const up = await supabase.storage.from("project-files").upload(path, blob, { contentType: blob.type || file.type });
-    if (up.error) return "Tải ảnh lỗi: " + up.error.message;
-    const { data: doc, error: e1 } = await supabase.from("documents").insert({
-      project_id: p.projectId, survey_id: p.surveyId, item_code: item.code, kind: "photo",
-      discipline: "khao_sat", title: `${item.label} – ${new Date().toLocaleString("vi-VN")}`, created_by: p.userId,
-    }).select("id, title").single();
-    if (e1) return "Lưu ảnh lỗi: " + e1.message;
-    const { error: e2 } = await supabase.from("document_versions").insert({
-      document_id: doc.id, version: 1, storage_path: path, mime: blob.type, size_bytes: blob.size, uploaded_by: p.userId,
-    });
-    if (e2) return "Lưu ảnh lỗi: " + e2.message;
+    const docId = crypto.randomUUID();
+    const title = `${item.label} – ${new Date().toLocaleString("vi-VN")}`;
+    try {
+      // Thứ tự: tải file → bản ghi tài liệu → phiên bản. Mất mạng thì cả ba vào hàng đợi theo đúng thứ tự.
+      await runOrQueue(supabase, { kind: "upload", path, blob, contentType: blob.type || file.type });
+      await runOrQueue(supabase, { kind: "insert", table: "documents", conflict: "id", row: {
+        id: docId, project_id: p.projectId, survey_id: p.surveyId, item_code: item.code, kind: "photo",
+        discipline: "khao_sat", title, created_by: p.userId } });
+      await runOrQueue(supabase, { kind: "insert", table: "document_versions", conflict: "id", row: {
+        id: crypto.randomUUID(), document_id: docId, version: 1, storage_path: path, mime: blob.type, size_bytes: blob.size, uploaded_by: p.userId } });
+    } catch (e) {
+      return "Lưu ảnh lỗi: " + ((e as { message?: string }).message ?? "");
+    }
+    const doc = { id: docId, title };
     setPhotos((ps) => [...ps, { id: doc.id, item_code: item.code, title: doc.title, storage_path: path }]);
     setUrls((u) => ({ ...u, [doc.id]: URL.createObjectURL(blob) }));
     return null;

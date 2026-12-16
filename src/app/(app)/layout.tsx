@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser, can } from "@/lib/auth";
 import { signOut } from "@/app/login/actions";
+import { SyncStatus } from "@/components/sync-status";
+import { SwRegister } from "@/components/sw-register";
 
 // Chỉ hiện mục menu của màn hình đã hoạt động và người dùng có quyền.
 const NAV: { href: string; label: string; perm?: string }[] = [
@@ -24,6 +26,8 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const items = NAV.filter((n) => !n.perm || can(user, n.perm));
   return (
     <div className="flex min-h-screen flex-col">
+      <SwRegister />
+      <SyncStatus />
       <header className="border-b border-stone-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
           <Link href="/" className="font-semibold">Hoàng Linh</Link>
