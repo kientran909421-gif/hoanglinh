@@ -43,6 +43,9 @@ export default async function ProjectPage(props: PageProps<"/du-an/[id]">) {
           {BUILDING_TYPES[p.building_type]} · {p.site_address ?? "chưa có địa chỉ"} · Khách: {customer?.full_name ?? "—"}
           {customer?.phone && <> · <a href={`tel:${customer.phone}`} className="underline">{customer.phone}</a></>}
         </p>
+        <nav className="mt-3 flex flex-wrap gap-2 text-sm">
+          <Link href={`/du-an/${p.id}/nhu-cau`} className="btn-secondary">Phỏng vấn nhu cầu (AI)</Link>
+        </nav>
       </div>
 
       {pending.length > 0 && (
