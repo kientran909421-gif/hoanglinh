@@ -6,6 +6,8 @@ import { signOut } from "@/app/login/actions";
 // Chỉ hiện mục menu của màn hình đã hoạt động và người dùng có quyền.
 const NAV: { href: string; label: string; perm?: string }[] = [
   { href: "/", label: "Tổng quan" },
+  { href: "/du-an", label: "Dự án" },
+  { href: "/khach-hang", label: "Khách hàng", perm: "customer.view" },
   { href: "/cai-dat", label: "Cài đặt", perm: "template.edit" },
 ];
 
