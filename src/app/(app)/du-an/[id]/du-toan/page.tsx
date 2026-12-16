@@ -71,7 +71,7 @@ export default async function EstimatePage(props: PageProps<"/du-an/[id]/du-toan
               can(user, "quote.edit") ? <QuoteForm projectId={id} boqId={est.boq.id} defaultValidUntil={validUntil} /> : <p className="text-sm">Chưa có báo giá.</p>
             ) : (
               <>
-                <p className="text-sm">Phiên bản {est.quote.version} · <b>{QSTATUS[est.quote.status] ?? est.quote.status}</b> · hiệu lực đến {est.quote.valid_until ? new Date(est.quote.valid_until).toLocaleDateString("vi-VN") : "—"}</p>
+                <p className="text-sm">Phiên bản {est.quote.version} · <b>{QSTATUS[est.quote.status] ?? est.quote.status}</b> · hiệu lực đến {est.quote.valid_until ? new Date(est.quote.valid_until).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—"}</p>
                 <table className="w-full max-w-lg text-sm">
                   <tbody>
                     {([["A. Chi phí trực tiếp", totals.direct], [`B. Chi phí chung (${est.quote.overhead_pct}%)`, totals.overhead], [`C. Chi phí quản lý (${est.quote.management_pct}%)`, totals.management], [`D. Dự phòng (${est.quote.contingency_pct}%)`, totals.contingency], [`E. Lợi nhuận (${est.quote.profit_pct}%)`, totals.profit], ["Giá trước thuế", totals.preVat], [`VAT (${est.quote.vat_pct}%)`, totals.vat], ["TỔNG CỘNG", totals.total]] as [string, number][]).map(([l, v]) => (

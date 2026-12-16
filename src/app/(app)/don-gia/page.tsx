@@ -34,7 +34,7 @@ export default async function PricesPage() {
                   <td className="px-3 py-2">{p.name}<div className="text-xs text-stone-500">{[p.spec, p.brand, p.supplier].filter(Boolean).join(" · ")}</div></td>
                   <td className="px-3 py-2">{p.unit}</td>
                   <td className="px-3 py-2 text-right font-mono">{vnd(Number(p.unit_price))}</td>
-                  <td className="px-3 py-2 text-xs">{new Date(p.valid_from).toLocaleDateString("vi-VN")}{p.valid_to ? ` – ${new Date(p.valid_to).toLocaleDateString("vi-VN")}` : ""}{expired && " (hết hạn)"}<div>{p.region}</div></td>
+                  <td className="px-3 py-2 text-xs">{new Date(p.valid_from).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}{p.valid_to ? ` – ${new Date(p.valid_to).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}` : ""}{expired && " (hết hạn)"}<div>{p.region}</div></td>
                   <td className="px-3 py-2 text-xs">{p.source}</td>
                 </tr>
               );

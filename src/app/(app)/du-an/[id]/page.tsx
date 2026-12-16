@@ -58,7 +58,7 @@ export default async function ProjectPage(props: PageProps<"/du-an/[id]">) {
             const req = a.requested as unknown as { full_name: string } | null;
             return (
               <div key={a.id} className="mt-3 border-t border-violet-100 pt-3 text-sm">
-                <div>Bước {a.step_no} · gửi bởi {req?.full_name ?? "—"} lúc {new Date(a.created_at).toLocaleString("vi-VN")}</div>
+                <div>Bước {a.step_no} · gửi bởi {req?.full_name ?? "—"} lúc {new Date(a.created_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</div>
                 {a.request_note && <div className="text-stone-600">{a.request_note}</div>}
                 {canDecide ? <ApprovalDecision projectId={p.id} approvalId={a.id} /> : <div className="text-xs text-stone-500">Đang chờ người có quyền duyệt.</div>}
               </div>
@@ -80,7 +80,7 @@ export default async function ProjectPage(props: PageProps<"/du-an/[id]">) {
                   <div className="font-medium">{ws.name_vi}{ws.requires_approval && <span className="ml-2 text-xs text-violet-700">cần duyệt</span>}</div>
                   <div className="text-xs text-stone-500">
                     Phụ trách: {ws.roles?.name_vi ?? "—"}
-                    {s.completed_at && <> · xong {new Date(s.completed_at).toLocaleDateString("vi-VN")}</>}
+                    {s.completed_at && <> · xong {new Date(s.completed_at).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</>}
                   </div>
                   {s.reject_reason && <div className="text-xs text-red-700">Lý do từ chối: {s.reject_reason}</div>}
                   {s.note && <div className="text-xs text-stone-600">{s.note}</div>}
@@ -104,7 +104,7 @@ export default async function ProjectPage(props: PageProps<"/du-an/[id]">) {
               return (
                 <li key={a.id}>
                   Bước {a.step_no}: <b>{a.status === "approved" ? "Đã duyệt" : "Từ chối"}</b> bởi {dec?.full_name ?? "—"}
-                  {a.decided_at && <> lúc {new Date(a.decided_at).toLocaleString("vi-VN")}</>}
+                  {a.decided_at && <> lúc {new Date(a.decided_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</>}
                   {a.comment && <> — {a.comment}</>}
                 </li>
               );

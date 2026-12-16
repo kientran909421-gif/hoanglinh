@@ -30,13 +30,13 @@ export default async function BriefPage(props: PageProps<"/du-an/[id]/nhiem-vu">
       {!aiConfigured() && <p className="card text-amber-900">Máy chủ chưa có khóa Claude API, KTS vẫn có thể tự soạn bên dưới.</p>}
       <section className="card space-y-2">
         {cur ? (
-          <p className="text-xs text-stone-500">Phiên bản {cur.version} · {content?.generated_by === "ai" ? "AI soạn nháp" : "KTS chỉnh sửa"} · {(cur.profiles as unknown as { full_name: string } | null)?.full_name ?? ""} · {new Date(cur.created_at).toLocaleString("vi-VN")}</p>
+          <p className="text-xs text-stone-500">Phiên bản {cur.version} · {content?.generated_by === "ai" ? "AI soạn nháp" : "KTS chỉnh sửa"} · {(cur.profiles as unknown as { full_name: string } | null)?.full_name ?? ""} · {new Date(cur.created_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</p>
         ) : <p className="text-sm text-stone-500">Chưa có nhiệm vụ thiết kế.</p>}
         {(cur || editable) && <BriefEditor key={cur?.id ?? "new"} projectId={id} text={content?.text ?? ""} editable={editable} />}
       </section>
       {(briefs ?? []).length > 1 && (
         <details className="card text-sm"><summary>Các phiên bản trước ({(briefs ?? []).length - 1})</summary>
-          <ul className="mt-2 space-y-1">{(briefs ?? []).slice(1).map((b) => <li key={b.id}>v{b.version} · {new Date(b.created_at).toLocaleString("vi-VN")} · {(b.content as { generated_by?: string }).generated_by === "ai" ? "AI" : "KTS"}</li>)}</ul>
+          <ul className="mt-2 space-y-1">{(briefs ?? []).slice(1).map((b) => <li key={b.id}>v{b.version} · {new Date(b.created_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} · {(b.content as { generated_by?: string }).generated_by === "ai" ? "AI" : "KTS"}</li>)}</ul>
         </details>
       )}
     </div>

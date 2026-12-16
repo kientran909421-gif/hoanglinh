@@ -44,7 +44,7 @@ export default async function SurveyPage(props: PageProps<"/du-an/[id]/khao-sat/
     <div className="space-y-4">
       <Link href={`/du-an/${id}/khao-sat`} className="text-sm text-stone-500">← {proj.code} {proj.name}</Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Phiếu khảo sát ngày {new Date(survey.survey_date).toLocaleDateString("vi-VN")}</h1>
+        <h1 className="text-xl font-semibold">Phiếu khảo sát ngày {new Date(survey.survey_date).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</h1>
         <a href={`/du-an/${id}/khao-sat/${sid}/pdf`} target="_blank" className="btn-secondary text-sm">Xuất PDF</a>
       </div>
       <p className="text-sm text-stone-600">Mỗi mục ghi rõ nguồn: đo thực tế, khách cung cấp hay theo tài liệu. Sửa giá trị sẽ tạo bản mới, bản cũ vẫn lưu trong lịch sử.</p>

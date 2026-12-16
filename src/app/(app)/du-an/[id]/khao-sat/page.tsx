@@ -30,7 +30,7 @@ export default async function SurveysPage(props: PageProps<"/du-an/[id]/khao-sat
         {(surveys ?? []).map((s) => (
           <li key={s.id}>
             <Link href={`/du-an/${id}/khao-sat/${s.id}`} className="flex justify-between p-4">
-              <span>Phiếu ngày {new Date(s.survey_date).toLocaleDateString("vi-VN")} · {(s.profiles as unknown as { full_name: string } | null)?.full_name ?? "—"}</span>
+              <span>Phiếu ngày {new Date(s.survey_date).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} · {(s.profiles as unknown as { full_name: string } | null)?.full_name ?? "—"}</span>
               <span className="text-sm text-stone-500">{STATUS[s.status] ?? s.status}</span>
             </Link>
           </li>

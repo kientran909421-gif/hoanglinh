@@ -43,7 +43,7 @@ export function QuotePdf(d: QuotePdfInput) {
         {!approved && <Text style={s.draft}>BẢN NHÁP – CHƯA DUYỆT, KHÔNG GỬI KHÁCH</Text>}
         <Text style={s.meta}>
           Công trình: {d.project.name} ({d.project.code}){"\n"}Địa điểm: {d.project.site_address ?? "—"}{"\n"}Chủ đầu tư: {d.project.customer}{"\n"}
-          Phiên bản {d.quote.version} · Hiệu lực đến: {d.quote.valid_until ? new Date(d.quote.valid_until).toLocaleDateString("vi-VN") : "—"}
+          Phiên bản {d.quote.version} · Hiệu lực đến: {d.quote.valid_until ? new Date(d.quote.valid_until).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—"}
         </Text>
         <View style={s.th} fixed><Text style={s.c1}>Mã</Text><Text style={s.c2}>Hạng mục</Text><Text style={s.c3}>ĐVT</Text><Text style={s.c4}>Khối lượng</Text><Text style={s.c5}>Đơn giá</Text><Text style={s.c6}>Thành tiền</Text></View>
         {groups.map((g) => (

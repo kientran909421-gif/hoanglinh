@@ -50,7 +50,7 @@ export function SurveyPdf(d: PdfInput) {
         <Text style={s.h1}>BIÊN BẢN KHẢO SÁT HIỆN TRẠNG</Text>
         <Text style={s.meta}>
           {d.project.code} · {d.project.name} · {d.project.site_address ?? ""}{"\n"}
-          Chủ đầu tư: {d.project.customer} · Ngày khảo sát: {new Date(d.survey.survey_date).toLocaleDateString("vi-VN")} · Người khảo sát: {d.survey.surveyor}
+          Chủ đầu tư: {d.project.customer} · Ngày khảo sát: {new Date(d.survey.survey_date).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })} · Người khảo sát: {d.survey.surveyor}
         </Text>
         <View style={s.warn}>
           <Text>Số liệu ghi theo nguồn: đo/quan sát thực tế, khách cung cấp hoặc theo tài liệu; tất cả đang ở trạng thái CHƯA XÁC MINH cho tới khi người có thẩm quyền duyệt. Tài liệu này không thay thế báo cáo khảo sát địa chất hay hồ sơ đo đạc địa chính.</Text>
@@ -106,7 +106,7 @@ export function SurveyPdf(d: PdfInput) {
             ))}
           </View>
           <View style={s.foot} fixed>
-            <Text>{d.project.code} · Khảo sát {new Date(d.survey.survey_date).toLocaleDateString("vi-VN")}</Text>
+            <Text>{d.project.code} · Khảo sát {new Date(d.survey.survey_date).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</Text>
             <Text render={({ pageNumber, totalPages }) => `Trang ${pageNumber}/${totalPages}`} />
           </View>
         </Page>

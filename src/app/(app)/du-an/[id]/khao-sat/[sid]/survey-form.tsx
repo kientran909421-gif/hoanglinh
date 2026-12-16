@@ -72,7 +72,7 @@ export function SurveyForm(p: Props) {
     const ext = blob.type === "image/jpeg" ? "jpg" : (file.name.split(".").pop() ?? "bin").toLowerCase();
     const path = `${p.projectId}/survey/${p.surveyId}/${item.code}/${crypto.randomUUID()}.${ext}`;
     const docId = crypto.randomUUID();
-    const title = `${item.label} – ${new Date().toLocaleString("vi-VN")}`;
+    const title = `${item.label} – ${new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}`;
     try {
       // Thứ tự: tải file → bản ghi tài liệu → phiên bản. Mất mạng thì cả ba vào hàng đợi theo đúng thứ tự.
       await runOrQueue(supabase, { kind: "upload", path, blob, contentType: blob.type || file.type });
