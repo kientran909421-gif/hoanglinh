@@ -1,0 +1,17 @@
+{
+  "note": "Mẫu báo giá mặc định. Mọi tỷ lệ và điều khoản là ĐỀ XUẤT để công ty sửa trước khi dùng; hệ thống không tự áp dụng khi chưa có người xác nhận.",
+  "percentages": {
+    "overhead_pct": null,
+    "management_pct": null,
+    "contingency_pct": null,
+    "profit_pct": null,
+    "vat_pct": null
+  },
+  "sections": [
+    { "title": "Phạm vi công việc", "body": "Liệt kê các hạng mục nhà thầu thực hiện theo bảng khối lượng đính kèm." },
+    { "title": "Hạng mục loại trừ", "body": "Các hạng mục không có trong bảng khối lượng, chi phí xin phép xây dựng, đấu nối điện nước với cơ quan quản lý, nội thất rời, thiết bị khách tự mua (điều chỉnh theo từng dự án)." },
+    { "title": "Điều kiện áp dụng", "body": "Báo giá dựa trên hồ sơ thiết kế và dữ liệu khảo sát tại ngày lập. Khối lượng phát sinh do thay đổi thiết kế hoặc điều kiện địa chất khác dữ liệu khảo sát sẽ được tính bổ sung." },
+    { "title": "Tiến độ thanh toán", "body": "Công ty điền các đợt thanh toán và tỷ lệ cho từng dự án." },
+    { "title": "Hiệu lực báo giá", "body": "Báo giá có hiệu lực đến ngày ghi trên báo giá." }
+  ]
+}

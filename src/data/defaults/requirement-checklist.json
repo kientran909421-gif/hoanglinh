@@ -1,0 +1,72 @@
+{
+  "kind": "requirement",
+  "name": "Checklist phỏng vấn nhu cầu khách hàng (mặc định)",
+  "note": "Customer Agent hỏi theo checklist này. Mục required phải có câu trả lời hoặc được đánh dấu 'cần xác nhận' trước khi chốt báo cáo.",
+  "groups": [
+    {
+      "code": "CDT", "name": "Chủ đầu tư",
+      "items": [
+        { "code": "CDT.ho_ten", "label": "Họ tên người quyết định chính", "data_type": "text", "required": true },
+        { "code": "CDT.lien_he", "label": "Số điện thoại / Zalo", "data_type": "text", "required": true },
+        { "code": "CDT.thanh_vien", "label": "Số người ở và thành phần gia đình (người già, trẻ nhỏ)", "data_type": "text", "required": true },
+        { "code": "CDT.nghe_nghiep", "label": "Thói quen sinh hoạt/làm việc ảnh hưởng thiết kế", "data_type": "text" },
+        { "code": "CDT.du_dinh_tuong_lai", "label": "Dự định trong 5–10 năm (thêm người, cho thuê, kinh doanh)", "data_type": "text" }
+      ]
+    },
+    {
+      "code": "CN", "name": "Nhu cầu công năng",
+      "items": [
+        { "code": "CN.loai_nha", "label": "Loại nhà", "data_type": "choice", "required": true, "options": ["Nhà phố", "Biệt thự", "Nhà vườn", "Khác"] },
+        { "code": "CN.so_tang", "label": "Số tầng mong muốn", "data_type": "number", "required": true },
+        { "code": "CN.tum_mai", "label": "Tum/sân thượng/mái", "data_type": "text" },
+        { "code": "CN.phong_ngu", "label": "Số phòng ngủ", "data_type": "number", "required": true },
+        { "code": "CN.wc", "label": "Số WC", "data_type": "number", "required": true },
+        { "code": "CN.phong_tho", "label": "Phòng thờ (vị trí mong muốn)", "data_type": "text", "required": true },
+        { "code": "CN.bep_an", "label": "Bếp và phòng ăn (mở/kín, quy mô)", "data_type": "text", "required": true },
+        { "code": "CN.de_xe", "label": "Chỗ để xe (số ô tô, xe máy)", "data_type": "text", "required": true },
+        { "code": "CN.kinh_doanh", "label": "Không gian kinh doanh/cho thuê", "data_type": "text" },
+        { "code": "CN.khac", "label": "Phòng khác (làm việc, giải trí, kho, giặt phơi, gym…)", "data_type": "text" },
+        { "code": "CN.thang_may", "label": "Thang máy", "data_type": "choice", "options": ["Có", "Không", "Chờ sẵn"] },
+        { "code": "CN.san_vuon", "label": "Sân vườn, tiểu cảnh, bể bơi", "data_type": "text" }
+      ]
+    },
+    {
+      "code": "KT", "name": "Yêu cầu kiến trúc",
+      "items": [
+        { "code": "KT.phong_cach", "label": "Phong cách kiến trúc", "data_type": "choice", "required": true, "options": ["Hiện đại", "Tân cổ điển", "Cổ điển", "Indochine", "Nhiệt đới", "Chưa quyết định"] },
+        { "code": "KT.tham_khao", "label": "Ảnh/công trình tham khảo khách thích", "data_type": "photo" },
+        { "code": "KT.mau_sac_vat_lieu", "label": "Màu sắc, vật liệu ưa thích", "data_type": "text" },
+        { "code": "KT.phong_thuy", "label": "Yêu cầu phong thuỷ (tuổi gia chủ, hướng)", "data_type": "text" },
+        { "code": "KT.kieng_ky", "label": "Điều khách không muốn", "data_type": "text" }
+      ]
+    },
+    {
+      "code": "KTH", "name": "Yêu cầu kỹ thuật",
+      "items": [
+        { "code": "KTH.dieu_hoa", "label": "Điều hoà (phòng nào, loại treo tường/âm trần/trung tâm)", "data_type": "text" },
+        { "code": "KTH.nuoc_nong", "label": "Nước nóng (bình điện, năng lượng mặt trời, heat pump)", "data_type": "text" },
+        { "code": "KTH.smart_home", "label": "Nhà thông minh, camera, mạng", "data_type": "text" },
+        { "code": "KTH.dien_mat_troi", "label": "Điện mặt trời áp mái", "data_type": "choice", "options": ["Có", "Không", "Chờ sẵn"] },
+        { "code": "KTH.hoan_thien", "label": "Mức hoàn thiện mong muốn", "data_type": "choice", "required": true, "options": ["Phần thô", "Thô + nhân công hoàn thiện", "Trọn gói cơ bản", "Trọn gói khá", "Trọn gói cao cấp"] },
+        { "code": "KTH.noi_that", "label": "Có làm nội thất cùng không", "data_type": "choice", "options": ["Có", "Không", "Một phần"] }
+      ]
+    },
+    {
+      "code": "NS", "name": "Ngân sách và tiến độ",
+      "items": [
+        { "code": "NS.ngan_sach", "label": "Ngân sách dự kiến (tổng, đã gồm/không gồm nội thất)", "data_type": "text", "required": true, "help": "Ghi đúng lời khách, không quy đổi" },
+        { "code": "NS.linh_hoat", "label": "Ngân sách có linh hoạt không", "data_type": "choice", "options": ["Cố định", "Có thể tăng ít", "Linh hoạt"] },
+        { "code": "NS.thoi_diem_khoi_cong", "label": "Thời điểm muốn khởi công", "data_type": "text", "required": true },
+        { "code": "NS.han_hoan_thanh", "label": "Hạn hoàn thành mong muốn", "data_type": "text", "required": true },
+        { "code": "NS.ly_do_moc_thoi_gian", "label": "Lý do mốc thời gian (Tết, tuổi, cưới…)", "data_type": "text" }
+      ]
+    },
+    {
+      "code": "DB", "name": "Yêu cầu đặc biệt",
+      "items": [
+        { "code": "DB.dac_biet", "label": "Yêu cầu đặc biệt khác", "data_type": "text" },
+        { "code": "DB.nguoi_khuyet_tat", "label": "Nhu cầu tiếp cận cho người già/khuyết tật", "data_type": "text" }
+      ]
+    }
+  ]
+}

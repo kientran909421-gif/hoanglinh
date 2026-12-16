@@ -1,0 +1,90 @@
+{
+  "note": "Danh mục công việc mặc định cho nhà ở dân dụng. Mã do hệ thống đặt (chưa theo mã định mức nhà nước). Công thức dùng tham số do QS nhập hoặc lấy từ dữ liệu khảo sát; KHÔNG có đơn giá – đơn giá lấy từ thư viện đơn giá có nguồn.",
+  "groups": [
+    { "no": 1, "name": "Công tác chuẩn bị" },
+    { "no": 2, "name": "Phần móng" },
+    { "no": 3, "name": "Phần kết cấu" },
+    { "no": 4, "name": "Phần xây" },
+    { "no": 5, "name": "Phần trát" },
+    { "no": 6, "name": "Phần chống thấm" },
+    { "no": 7, "name": "Phần ốp lát" },
+    { "no": 8, "name": "Phần sơn" },
+    { "no": 9, "name": "Phần cửa" },
+    { "no": 10, "name": "Phần trần" },
+    { "no": 11, "name": "Phần điện" },
+    { "no": 12, "name": "Phần nước" },
+    { "no": 13, "name": "Phần HVAC" },
+    { "no": 14, "name": "Phần thiết bị" },
+    { "no": 15, "name": "Nội thất" },
+    { "no": 16, "name": "Ngoại thất" }
+  ],
+  "items": [
+    { "code": "CB.01", "group_no": 1, "name": "Phá dỡ nhà cũ", "unit": "m2", "formula": "dien_tich_san", "params": [{ "key": "dien_tich_san", "label": "Tổng diện tích sàn nhà cũ", "unit": "m2" }] },
+    { "code": "CB.02", "group_no": 1, "name": "Vận chuyển phế thải", "unit": "chuyến", "formula": "so_chuyen", "params": [{ "key": "so_chuyen", "label": "Số chuyến xe", "unit": "chuyến" }] },
+    { "code": "CB.03", "group_no": 1, "name": "Lán trại, điện nước thi công", "unit": "trọn gói", "formula": "1", "params": [] },
+    { "code": "CB.04", "group_no": 1, "name": "Định vị công trình", "unit": "lần", "formula": "1", "params": [] },
+
+    { "code": "MO.01", "group_no": 2, "name": "Ép cọc bê tông cốt thép", "unit": "m", "formula": "so_coc * chieu_dai_coc", "params": [{ "key": "so_coc", "label": "Số cọc", "unit": "cọc" }, { "key": "chieu_dai_coc", "label": "Chiều dài 1 cọc", "unit": "m" }] },
+    { "code": "MO.02", "group_no": 2, "name": "Đào đất móng", "unit": "m3", "formula": "dai * rong * sau * he_so_mai", "params": [{ "key": "dai", "label": "Tổng chiều dài hố đào", "unit": "m" }, { "key": "rong", "label": "Bề rộng đáy", "unit": "m" }, { "key": "sau", "label": "Chiều sâu", "unit": "m" }, { "key": "he_so_mai", "label": "Hệ số mái dốc (1 nếu đào thẳng)", "unit": "" }] },
+    { "code": "MO.03", "group_no": 2, "name": "Bê tông lót móng", "unit": "m3", "formula": "dien_tich * day", "params": [{ "key": "dien_tich", "label": "Diện tích lót", "unit": "m2" }, { "key": "day", "label": "Chiều dày", "unit": "m" }] },
+    { "code": "MO.04", "group_no": 2, "name": "Bê tông móng, giằng móng", "unit": "m3", "formula": "the_tich", "params": [{ "key": "the_tich", "label": "Thể tích theo bản vẽ", "unit": "m3" }] },
+    { "code": "MO.05", "group_no": 2, "name": "Cốt thép móng", "unit": "kg", "formula": "khoi_luong_thep", "params": [{ "key": "khoi_luong_thep", "label": "Khối lượng thép theo bảng thống kê", "unit": "kg" }] },
+    { "code": "MO.06", "group_no": 2, "name": "Ván khuôn móng", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích ván khuôn", "unit": "m2" }] },
+    { "code": "MO.07", "group_no": 2, "name": "Đắp đất, tôn nền", "unit": "m3", "formula": "dien_tich * chieu_cao", "params": [{ "key": "dien_tich", "label": "Diện tích nền", "unit": "m2" }, { "key": "chieu_cao", "label": "Chiều cao tôn", "unit": "m" }] },
+
+    { "code": "KC.01", "group_no": 3, "name": "Bê tông cột", "unit": "m3", "formula": "so_cot * dai_tiet_dien * rong_tiet_dien * chieu_cao", "params": [{ "key": "so_cot", "label": "Số cột", "unit": "cột" }, { "key": "dai_tiet_dien", "label": "Cạnh dài tiết diện", "unit": "m" }, { "key": "rong_tiet_dien", "label": "Cạnh ngắn tiết diện", "unit": "m" }, { "key": "chieu_cao", "label": "Chiều cao cột", "unit": "m" }] },
+    { "code": "KC.02", "group_no": 3, "name": "Bê tông dầm, sàn", "unit": "m3", "formula": "the_tich", "params": [{ "key": "the_tich", "label": "Thể tích theo bản vẽ", "unit": "m3" }] },
+    { "code": "KC.03", "group_no": 3, "name": "Cốt thép cột, dầm, sàn", "unit": "kg", "formula": "khoi_luong_thep", "params": [{ "key": "khoi_luong_thep", "label": "Khối lượng thép theo bảng thống kê", "unit": "kg" }] },
+    { "code": "KC.04", "group_no": 3, "name": "Ván khuôn cột, dầm, sàn", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích ván khuôn", "unit": "m2" }] },
+    { "code": "KC.05", "group_no": 3, "name": "Cầu thang bê tông cốt thép", "unit": "m3", "formula": "the_tich", "params": [{ "key": "the_tich", "label": "Thể tích theo bản vẽ", "unit": "m3" }] },
+
+    { "code": "XA.01", "group_no": 4, "name": "Xây tường 220 gạch đặc", "unit": "m3", "formula": "dai * cao * 0.22 - tru_cua", "params": [{ "key": "dai", "label": "Tổng chiều dài tường", "unit": "m" }, { "key": "cao", "label": "Chiều cao tường", "unit": "m" }, { "key": "tru_cua", "label": "Thể tích trừ ô cửa", "unit": "m3" }] },
+    { "code": "XA.02", "group_no": 4, "name": "Xây tường 110", "unit": "m2", "formula": "dai * cao - dien_tich_cua", "params": [{ "key": "dai", "label": "Tổng chiều dài tường", "unit": "m" }, { "key": "cao", "label": "Chiều cao tường", "unit": "m" }, { "key": "dien_tich_cua", "label": "Diện tích ô cửa trừ đi", "unit": "m2" }] },
+
+    { "code": "TR.01", "group_no": 5, "name": "Trát tường trong", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích trát", "unit": "m2" }] },
+    { "code": "TR.02", "group_no": 5, "name": "Trát tường ngoài", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích trát", "unit": "m2" }] },
+    { "code": "TR.03", "group_no": 5, "name": "Trát trần, dầm", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích trát", "unit": "m2" }] },
+
+    { "code": "CT.01", "group_no": 6, "name": "Chống thấm sàn WC, ban công", "unit": "m2", "formula": "dien_tich_san + chu_vi * cao_hat_len", "params": [{ "key": "dien_tich_san", "label": "Diện tích sàn", "unit": "m2" }, { "key": "chu_vi", "label": "Chu vi", "unit": "m" }, { "key": "cao_hat_len", "label": "Chiều cao hắt lên tường", "unit": "m" }] },
+    { "code": "CT.02", "group_no": 6, "name": "Chống thấm sân thượng, mái", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích", "unit": "m2" }] },
+    { "code": "CT.03", "group_no": 6, "name": "Chống thấm tường giáp nhà liền kề", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích", "unit": "m2" }] },
+
+    { "code": "OL.01", "group_no": 7, "name": "Lát nền gạch", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích lát", "unit": "m2" }] },
+    { "code": "OL.02", "group_no": 7, "name": "Ốp tường WC, bếp", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích ốp", "unit": "m2" }] },
+    { "code": "OL.03", "group_no": 7, "name": "Ốp lát đá cầu thang, bậc tam cấp", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích", "unit": "m2" }] },
+
+    { "code": "SO.01", "group_no": 8, "name": "Sơn bả trong nhà", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích sơn", "unit": "m2" }] },
+    { "code": "SO.02", "group_no": 8, "name": "Sơn ngoài nhà", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích sơn", "unit": "m2" }] },
+
+    { "code": "CU.01", "group_no": 9, "name": "Cửa đi", "unit": "bộ", "formula": "so_luong", "params": [{ "key": "so_luong", "label": "Số bộ theo bảng thống kê cửa", "unit": "bộ" }] },
+    { "code": "CU.02", "group_no": 9, "name": "Cửa sổ", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Tổng diện tích cửa sổ", "unit": "m2" }] },
+    { "code": "CU.03", "group_no": 9, "name": "Lan can, tay vịn", "unit": "md", "formula": "chieu_dai", "params": [{ "key": "chieu_dai", "label": "Chiều dài", "unit": "md" }] },
+
+    { "code": "TN.01", "group_no": 10, "name": "Trần thạch cao", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích trần", "unit": "m2" }] },
+
+    { "code": "DI.01", "group_no": 11, "name": "Đi dây, ống điện âm tường", "unit": "trọn gói/tầng", "formula": "so_tang", "params": [{ "key": "so_tang", "label": "Số tầng", "unit": "tầng" }] },
+    { "code": "DI.02", "group_no": 11, "name": "Ổ cắm, công tắc", "unit": "cái", "formula": "so_luong", "params": [{ "key": "so_luong", "label": "Số lượng theo bản vẽ điện", "unit": "cái" }] },
+    { "code": "DI.03", "group_no": 11, "name": "Đèn chiếu sáng", "unit": "bộ", "formula": "so_luong", "params": [{ "key": "so_luong", "label": "Số lượng", "unit": "bộ" }] },
+    { "code": "DI.04", "group_no": 11, "name": "Tủ điện, aptomat", "unit": "tủ", "formula": "so_luong", "params": [{ "key": "so_luong", "label": "Số tủ", "unit": "tủ" }] },
+    { "code": "DI.05", "group_no": 11, "name": "Tiếp địa, chống sét", "unit": "hệ", "formula": "1", "params": [] },
+    { "code": "DI.06", "group_no": 11, "name": "Mạng LAN, camera, wifi", "unit": "điểm", "formula": "so_diem", "params": [{ "key": "so_diem", "label": "Số điểm", "unit": "điểm" }] },
+
+    { "code": "NU.01", "group_no": 12, "name": "Ống cấp nước", "unit": "md", "formula": "chieu_dai", "params": [{ "key": "chieu_dai", "label": "Chiều dài theo bản vẽ", "unit": "md" }] },
+    { "code": "NU.02", "group_no": 12, "name": "Ống thoát nước", "unit": "md", "formula": "chieu_dai", "params": [{ "key": "chieu_dai", "label": "Chiều dài theo bản vẽ", "unit": "md" }] },
+    { "code": "NU.03", "group_no": 12, "name": "Bể tự hoại", "unit": "bể", "formula": "1", "params": [] },
+    { "code": "NU.04", "group_no": 12, "name": "Bồn nước, máy bơm", "unit": "bộ", "formula": "so_luong", "params": [{ "key": "so_luong", "label": "Số bộ", "unit": "bộ" }] },
+
+    { "code": "HV.01", "group_no": 13, "name": "Ống đồng, ống thoát nước ngưng điều hoà", "unit": "bộ", "formula": "so_may", "params": [{ "key": "so_may", "label": "Số máy điều hoà", "unit": "máy" }] },
+    { "code": "HV.02", "group_no": 13, "name": "Quạt thông gió, hút mùi", "unit": "cái", "formula": "so_luong", "params": [{ "key": "so_luong", "label": "Số lượng", "unit": "cái" }] },
+
+    { "code": "TB.01", "group_no": 14, "name": "Thiết bị vệ sinh", "unit": "bộ/WC", "formula": "so_wc", "params": [{ "key": "so_wc", "label": "Số WC", "unit": "WC" }] },
+    { "code": "TB.02", "group_no": 14, "name": "Bình nóng lạnh", "unit": "cái", "formula": "so_luong", "params": [{ "key": "so_luong", "label": "Số lượng", "unit": "cái" }] },
+    { "code": "TB.03", "group_no": 14, "name": "Máy điều hoà", "unit": "bộ", "formula": "so_luong", "params": [{ "key": "so_luong", "label": "Số lượng", "unit": "bộ" }] },
+
+    { "code": "NT.01", "group_no": 15, "name": "Tủ bếp", "unit": "md", "formula": "chieu_dai", "params": [{ "key": "chieu_dai", "label": "Chiều dài", "unit": "md" }] },
+    { "code": "NT.02", "group_no": 15, "name": "Tủ quần áo", "unit": "m2", "formula": "dien_tich_mat_dung", "params": [{ "key": "dien_tich_mat_dung", "label": "Diện tích mặt đứng", "unit": "m2" }] },
+
+    { "code": "NG.01", "group_no": 16, "name": "Sân, cổng, tường rào", "unit": "trọn gói", "formula": "1", "params": [] },
+    { "code": "NG.02", "group_no": 16, "name": "Ốp đá/trang trí mặt tiền", "unit": "m2", "formula": "dien_tich", "params": [{ "key": "dien_tich", "label": "Diện tích", "unit": "m2" }] }
+  ]
+}

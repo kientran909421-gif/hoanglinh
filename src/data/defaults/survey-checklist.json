@@ -1,0 +1,85 @@
+{
+  "kind": "survey",
+  "name": "Checklist khảo sát hiện trạng nhà ở (mặc định)",
+  "note": "Bản đề xuất ban đầu, công ty chỉnh sửa trong màn hình Mẫu checklist. Mục required = bắt buộc trước khi chốt khảo sát.",
+  "groups": [
+    {
+      "code": "A", "name": "Thông tin khu đất",
+      "items": [
+        { "code": "A.dia_chi", "label": "Địa chỉ khu đất", "data_type": "text", "required": true },
+        { "code": "A.toa_do", "label": "Toạ độ GPS tại cổng", "data_type": "text", "help": "Bấm lấy vị trí khi đứng ở mặt tiền" },
+        { "code": "A.dien_tich_so", "label": "Diện tích theo sổ đỏ", "data_type": "number", "unit": "m2", "required": true, "help": "Ghi đúng số trên GCN; nguồn = tài liệu" },
+        { "code": "A.dien_tich_do", "label": "Diện tích đo thực tế", "data_type": "number", "unit": "m2", "required": true },
+        { "code": "A.mat_tien_rong", "label": "Chiều rộng mặt tiền", "data_type": "number", "unit": "m", "required": true, "requires_photo": true },
+        { "code": "A.mat_hau_rong", "label": "Chiều rộng mặt hậu", "data_type": "number", "unit": "m", "required": true },
+        { "code": "A.canh_trai", "label": "Chiều dài cạnh trái", "data_type": "number", "unit": "m", "required": true },
+        { "code": "A.canh_phai", "label": "Chiều dài cạnh phải", "data_type": "number", "unit": "m", "required": true },
+        { "code": "A.duong_cheo", "label": "Đường chéo (kiểm tra vuông góc)", "data_type": "number", "unit": "m", "help": "Đo ít nhất 1 đường chéo nếu đất không vuông" },
+        { "code": "A.hinh_dang", "label": "Hình dạng khu đất", "data_type": "choice", "required": true, "options": ["Chữ nhật", "Thang", "Nở hậu", "Thóp hậu", "Đa giác/khác"] },
+        { "code": "A.huong", "label": "Hướng mặt tiền", "data_type": "choice", "required": true, "options": ["Bắc", "Đông Bắc", "Đông", "Đông Nam", "Nam", "Tây Nam", "Tây", "Tây Bắc"] },
+        { "code": "A.cao_do_nen_vs_duong", "label": "Cao độ nền hiện trạng so với mặt đường", "data_type": "number", "unit": "m", "required": true, "help": "Dương = cao hơn đường, âm = thấp hơn" },
+        { "code": "A.do_doc", "label": "Khu đất có dốc không", "data_type": "choice", "options": ["Bằng phẳng", "Dốc nhẹ", "Dốc nhiều"] },
+        { "code": "A.ranh_gioi", "label": "Ranh giới đã có mốc/tường rào rõ ràng", "data_type": "choice", "required": true, "options": ["Có mốc rõ ràng", "Có tường rào", "Chưa rõ, cần xác định"], "requires_photo": true },
+        { "code": "A.so_do_dat", "label": "Ảnh/phác thảo sơ đồ khu đất", "data_type": "photo", "required": true }
+      ]
+    },
+    {
+      "code": "B", "name": "Hiện trạng và công trình lân cận",
+      "items": [
+        { "code": "B.nha_hien_huu", "label": "Có nhà hiện hữu trên đất", "data_type": "choice", "required": true, "options": ["Đất trống", "Nhà cấp 4", "Nhà nhiều tầng", "Công trình khác"] },
+        { "code": "B.nha_hien_huu_mo_ta", "label": "Mô tả nhà hiện hữu (số tầng, kết cấu, tình trạng)", "data_type": "text", "required": true, "requires_photo": true, "condition": { "code": "B.nha_hien_huu", "not_equals": "Đất trống" } },
+        { "code": "B.pha_do", "label": "Cần phá dỡ", "data_type": "choice", "options": ["Không", "Phá dỡ một phần", "Phá dỡ toàn bộ"], "condition": { "code": "B.nha_hien_huu", "not_equals": "Đất trống" } },
+        { "code": "B.lien_ke_trai", "label": "Nhà liền kề bên trái (số tầng, kết cấu)", "data_type": "text", "required": true, "requires_photo": true },
+        { "code": "B.lien_ke_phai", "label": "Nhà liền kề bên phải (số tầng, kết cấu)", "data_type": "text", "required": true, "requires_photo": true },
+        { "code": "B.lien_ke_sau", "label": "Công trình phía sau", "data_type": "text" },
+        { "code": "B.tuong_lien_ke", "label": "Tình trạng tường nhà liền kề", "data_type": "choice", "required": true, "options": ["Tốt", "Có vết nứt", "Nghiêng/lún", "Tường chung"], "requires_photo": true },
+        { "code": "B.mong_lien_ke", "label": "Thông tin móng nhà liền kề", "data_type": "text", "help": "Hỏi chủ nhà liền kề nếu được; nếu không rõ ghi 'chưa xác định'" },
+        { "code": "B.duong_tiep_can", "label": "Bề rộng đường/ngõ tiếp cận", "data_type": "number", "unit": "m", "required": true, "requires_photo": true },
+        { "code": "B.xe_vao_duoc", "label": "Xe lớn nhất vào được", "data_type": "choice", "required": true, "options": ["Xe tải > 5 tấn", "Xe tải 2,5–5 tấn", "Xe tải nhỏ < 2,5 tấn", "Chỉ xe ba gác/thủ công"] },
+        { "code": "B.tap_ket", "label": "Vị trí tập kết vật liệu", "data_type": "text", "required": true },
+        { "code": "B.han_che_gio", "label": "Hạn chế giờ vận chuyển/thi công", "data_type": "text" },
+        { "code": "B.cay_xanh_vat_can", "label": "Cây xanh, cột điện, vật cản trên đất/trước cổng", "data_type": "text", "requires_photo": true }
+      ]
+    },
+    {
+      "code": "C", "name": "Hạ tầng kỹ thuật",
+      "items": [
+        { "code": "C.dien_nguon", "label": "Nguồn điện", "data_type": "choice", "required": true, "options": ["Có công tơ tại đất", "Có lưới gần, chưa đấu nối", "Chưa có"] },
+        { "code": "C.dien_vi_tri", "label": "Vị trí cột điện/công tơ", "data_type": "text", "requires_photo": true },
+        { "code": "C.nuoc_nguon", "label": "Nguồn nước", "data_type": "choice", "required": true, "options": ["Nước máy", "Giếng khoan", "Cả hai", "Chưa có"] },
+        { "code": "C.thoat_mua", "label": "Thoát nước mưa ra đâu", "data_type": "choice", "required": true, "options": ["Cống chung trước nhà", "Rãnh/mương", "Tự thấm", "Chưa xác định"] },
+        { "code": "C.thoat_thai", "label": "Thoát nước thải ra đâu", "data_type": "choice", "required": true, "options": ["Cống chung", "Bể tự hoại tự thấm", "Chưa xác định"] },
+        { "code": "C.cao_do_cong", "label": "Cao độ đáy cống so với nền hiện trạng", "data_type": "number", "unit": "m", "help": "Quan trọng để thiết kế thoát nước, nếu không đo được ghi chú lý do" },
+        { "code": "C.internet", "label": "Internet/cáp quang có sẵn", "data_type": "choice", "options": ["Có", "Không", "Chưa rõ"] },
+        { "code": "C.vien_thong", "label": "Ghi chú hệ thống viễn thông", "data_type": "text" }
+      ]
+    },
+    {
+      "code": "D", "name": "Địa chất",
+      "items": [
+        { "code": "D.co_khao_sat", "label": "Đã có kết quả khảo sát địa chất", "data_type": "choice", "required": true, "options": ["Có báo cáo", "Không có", "Có số liệu công trình lân cận"] },
+        { "code": "D.bao_cao", "label": "Tải báo cáo địa chất", "data_type": "photo", "condition": { "code": "D.co_khao_sat", "equals": "Có báo cáo" } },
+        { "code": "D.loai_dat", "label": "Loại đất quan sát được", "data_type": "choice", "options": ["Đất ruộng/ao lấp", "Đất thịt", "Đất cát", "Đất đồi", "Không quan sát được"] },
+        { "code": "D.ao_lap", "label": "Khu đất từng là ao/ruộng được san lấp", "data_type": "choice", "required": true, "options": ["Có", "Không", "Chưa rõ"] },
+        { "code": "D.nuoc_ngam", "label": "Mực nước ngầm (nếu biết)", "data_type": "number", "unit": "m", "help": "Hỏi giếng khoan lân cận; không đoán" },
+        { "code": "D.mong_lan_can", "label": "Giải pháp móng nhà lân cận đang dùng", "data_type": "choice", "options": ["Móng đơn/băng", "Cọc tre/cừ tràm", "Cọc bê tông ép", "Cọc khoan nhồi", "Không rõ"] },
+        { "code": "D.de_xuat_khoan", "label": "Cần thuê đơn vị khảo sát địa chất", "data_type": "choice", "required": true, "options": ["Cần", "Không cần", "Để kỹ sư kết cấu quyết định"] }
+      ]
+    },
+    {
+      "code": "E", "name": "Pháp lý",
+      "items": [
+        { "code": "E.gcn", "label": "Giấy chứng nhận quyền sử dụng đất", "data_type": "choice", "required": true, "options": ["Đã có, đã chụp", "Đang làm thủ tục", "Chưa có"] },
+        { "code": "E.gcn_anh", "label": "Ảnh GCN (các trang có sơ đồ và thông tin thửa)", "data_type": "photo", "required": true, "condition": { "code": "E.gcn", "equals": "Đã có, đã chụp" } },
+        { "code": "E.muc_dich", "label": "Mục đích sử dụng đất trên GCN", "data_type": "text", "required": true },
+        { "code": "E.quy_hoach", "label": "Thông tin quy hoạch khu vực", "data_type": "text", "help": "Nguồn: chứng chỉ/thông tin quy hoạch từ UBND; ghi rõ nguồn" },
+        { "code": "E.chi_gioi", "label": "Chỉ giới xây dựng/đường đỏ", "data_type": "text", "required": true },
+        { "code": "E.khoang_lui", "label": "Khoảng lùi yêu cầu", "data_type": "number", "unit": "m" },
+        { "code": "E.mat_do", "label": "Mật độ xây dựng tối đa", "data_type": "number", "unit": "%" },
+        { "code": "E.tang_cao", "label": "Số tầng/chiều cao tối đa", "data_type": "text" },
+        { "code": "E.cap_phep", "label": "Thuộc diện phải xin giấy phép xây dựng", "data_type": "choice", "required": true, "options": ["Phải xin phép", "Được miễn phép", "Chưa xác định"] },
+        { "code": "E.tranh_chap", "label": "Có tranh chấp ranh giới/lối đi", "data_type": "choice", "required": true, "options": ["Không", "Có", "Chưa rõ"] }
+      ]
+    }
+  ]
+}
