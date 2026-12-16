@@ -4,24 +4,12 @@ import { createClient } from "@/lib/supabase/client";
 import { runOrQueue } from "@/lib/offline-queue";
 import { DictateButton } from "@/components/dictate-button";
 import { type SurveyItem, type SurveyFact, type SurveyPhoto, SOURCE_LABEL, isVisible, surveyGaps, valueText } from "@/lib/survey";
+import { shrinkImage } from "@/lib/image";
 
 type Props = {
   projectId: string; surveyId: string; userId: string; editable: boolean;
   items: SurveyItem[]; facts: SurveyFact[]; photos: SurveyPhoto[]; photoUrls: Record<string, string>;
 };
-
-// Ảnh chụp điện thoại thường 4–8 MB: thu nhỏ cạnh dài về 2000px, JPEG 0.85 trước khi tải lên.
-async function shrinkImage(file: File): Promise<Blob> {
-  if (!file.type.startsWith("image/")) return file;
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-  if (scale === 1 && file.size < 1_500_000) return file;
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  return await new Promise((res) => canvas.toBlob((b) => res(b ?? file), "image/jpeg", 0.85));
-}
 
 export function SurveyForm(p: Props) {
   const supabase = useMemo(() => createClient(), []);

@@ -1,22 +1,93 @@
 "use client";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { sendToCustomerAgent, confirmFact, type AgentState } from "./actions";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { sendToCustomerAgent, confirmFact, saveManualFact, type AgentState } from "./actions";
 import { DictateButton } from "@/components/dictate-button";
+import { createClient } from "@/lib/supabase/client";
+import { shrinkImage } from "@/lib/image";
 
+// Chế độ AI: gõ/dán ghi chú, đọc bằng giọng nói, hoặc chụp/tải ảnh ghi chú viết tay.
 export function AgentInput({ projectId }: { projectId: string }) {
   const [state, action, pending] = useActionState<AgentState, FormData>(sendToCustomerAgent, {});
+  const supabase = useMemo(() => createClient(), []);
   const ref = useRef<HTMLFormElement>(null);
   const ta = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { if (state.ok) ref.current?.reset(); }, [state]);
+  const [images, setImages] = useState<{ path: string; url: string }[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [upErr, setUpErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!state.ok) return;
+    ref.current?.reset();
+    // Sau khi gửi thành công thì xoá danh sách ảnh đã chọn
+    queueMicrotask(() => setImages([]));
+  }, [state]);
+
+  async function onFiles(files: FileList | null) {
+    if (!files?.length) return;
+    setUpErr(null); setUploading(true);
+    try {
+      const added: { path: string; url: string }[] = [];
+      for (const f of Array.from(files).slice(0, 6 - images.length)) {
+        const blob = await shrinkImage(f, 1600, 0.85);
+        const path = `${projectId}/ghi-chu-nhu-cau/${crypto.randomUUID()}.jpg`;
+        const { error } = await supabase.storage.from("project-files").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+        if (error) throw new Error(error.message);
+        added.push({ path, url: URL.createObjectURL(blob) });
+      }
+      setImages((cur) => [...cur, ...added]);
+    } catch (e) {
+      setUpErr("Không tải được ảnh: " + (e as Error).message + ". Cần có mạng để dùng AI.");
+    } finally { setUploading(false); }
+  }
+
   return (
     <form ref={ref} action={action} className="space-y-2">
       <input type="hidden" name="project_id" value={projectId} />
-      <textarea ref={ta} name="text" rows={4} required className="input" placeholder="Chép lời khách hoặc ghi chú buổi gặp, ví dụ: Khách muốn nhà 3 tầng, 4 phòng ngủ, có phòng thờ trên tầng 3…" />
-      <div className="flex items-center gap-3">
-        <button className="btn-primary" disabled={pending}>{pending ? "AI đang xử lý…" : "Gửi cho AI"}</button>
+      <input type="hidden" name="images" value={JSON.stringify(images.map((i) => i.path))} />
+      <textarea ref={ta} name="text" rows={4} className="input" placeholder="Chép lời khách, dán ghi chú, bấm 🎤 để đọc, hoặc chụp ảnh trang ghi chú viết tay. Ví dụ: Khách muốn nhà 3 tầng, 4 phòng ngủ, có phòng thờ trên tầng 3…" />
+      {images.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {images.map((im) => (
+            <div key={im.path} className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={im.url} alt="Ảnh ghi chú" className="h-20 w-20 rounded border object-cover" />
+              <button type="button" onClick={() => setImages(images.filter((x) => x.path !== im.path))} className="absolute -right-1 -top-1 rounded-full bg-white px-1 text-xs text-red-700 shadow">✕</button>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <button className="btn-primary" disabled={pending || uploading}>{pending ? "AI đang tổng hợp…" : "Gửi cho AI tổng hợp"}</button>
         <DictateButton onText={(t) => { if (ta.current) ta.current.value = (ta.current.value ? ta.current.value + " " : "") + t; }} />
-        {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
+        <label className="btn-secondary cursor-pointer text-sm">
+          {uploading ? "Đang tải ảnh…" : "📷 Ảnh ghi chú"}
+          <input type="file" accept="image/*" multiple className="hidden" disabled={uploading || images.length >= 6} onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
+        </label>
+        {(state.error || upErr) && <p role="alert" className="text-sm text-red-700">{state.error ?? upErr}</p>}
       </div>
+    </form>
+  );
+}
+
+// Chế độ nhập tay: một ô cho mỗi mục checklist.
+export function ManualField({ projectId, code, current, options }: { projectId: string; code: string; current: string; options: string[] | null }) {
+  const [state, action, pending] = useActionState<AgentState, FormData>(saveManualFact, {});
+  const [v, setV] = useState(current);
+  return (
+    <form action={action} className="mt-1 flex items-center gap-2">
+      <input type="hidden" name="project_id" value={projectId} />
+      <input type="hidden" name="item_code" value={code} />
+      {options?.length ? (
+        <select name="value" value={v} onChange={(e) => setV(e.target.value)} className="input py-1 text-sm">
+          <option value="">— Chọn —</option>
+          {options.map((o) => <option key={o} value={o}>{o}</option>)}
+          {v && !options.includes(v) && <option value={v}>{v}</option>}
+        </select>
+      ) : (
+        <input name="value" value={v} onChange={(e) => setV(e.target.value)} className="input py-1 text-sm" />
+      )}
+      <button className="btn-secondary shrink-0 px-2 py-1 text-xs" disabled={pending || !v.trim() || v === current}>{pending ? "…" : "Lưu"}</button>
+      {state.error && <span role="alert" className="text-xs text-red-700">{state.error}</span>}
+      {state.ok && v === current && <span className="text-xs text-green-800">✓</span>}
     </form>
   );
 }

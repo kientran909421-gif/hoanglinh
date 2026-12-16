@@ -1,5 +1,5 @@
 import "server-only";
-import type Anthropic from "@anthropic-ai/sdk";
+import Anthropic, { toFile } from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { anthropic, MODEL, costUsd, aiErrorMessage } from "./client";
 
@@ -18,7 +18,8 @@ Nguyên tắc bắt buộc:
 - Thông tin mơ hồ hoặc mâu thuẫn: không ghi, mà dùng raise_question để tạo câu hỏi cần làm rõ.
 - Không tư vấn kết cấu, PCCC hay pháp lý như kết luận; nếu khách hỏi, ghi lại câu hỏi để kỹ sư phụ trách trả lời.
 - Trả lời nhân viên bằng tiếng Việt, ngắn gọn: (1) đã ghi nhận gì, (2) 2–3 câu hỏi nên hỏi khách tiếp theo, ưu tiên mục bắt buộc còn thiếu, cách hỏi tự nhiên, dễ hiểu với khách.
-- Chỉ dùng mã mục (item_code) có trong checklist dưới đây.`;
+- Chỉ dùng mã mục (item_code) có trong checklist dưới đây.
+- Nhân viên có thể gửi ẢNH chụp ghi chú viết tay hoặc sổ tay buổi gặp khách. Đọc kỹ chữ trong ảnh và coi đó là lời khách. Chữ hoặc số nào đọc không chắc chắn thì KHÔNG ghi, mà dùng raise_question nêu rõ chỗ không đọc được để nhân viên kiểm tra lại. Trong trường quote, ghi "Ảnh ghi chú: …" kèm đoạn chữ đọc được.`;
 
 const TOOLS: Anthropic.Beta.Messages.BetaTool[] = [
   {
@@ -105,7 +106,7 @@ export async function loadCustomerContext(supabase: SupabaseClient, projectId: s
 }
 
 export async function runCustomerAgent(opts: {
-  supabase: SupabaseClient; projectId: string; orgId: string; userId: string; text: string;
+  supabase: SupabaseClient; projectId: string; orgId: string; userId: string; text: string; imagePaths?: string[];
 }): Promise<{ error?: string }> {
   const { supabase, projectId, orgId, userId } = opts;
   const started = Date.now();
@@ -127,7 +128,22 @@ export async function runCustomerAgent(opts: {
 
   const validCodes = new Set(ctx.items.map((i) => i.code));
   const toSave: { role: "user" | "assistant"; content: unknown }[] = [];
-  const userTurn: Beta = { role: "user", content: [{ type: "text", text: `${opts.text}\n\n${stateNote(ctx.items, ctx.facts)}` }] };
+  // Ảnh ghi chú: lấy từ kho file dự án (đã qua kiểm tra quyền), tải lên Files API để lịch sử chỉ giữ file_id.
+  const imageBlocks: Anthropic.Beta.Messages.BetaImageBlockParam[] = [];
+  for (const path of opts.imagePaths ?? []) {
+    if (!path.startsWith(`${projectId}/ghi-chu-nhu-cau/`)) return { error: "Đường dẫn ảnh không hợp lệ." };
+    const { data: blob, error: dErr } = await supabase.storage.from("project-files").download(path);
+    if (dErr || !blob) return { error: "Không đọc được ảnh ghi chú đã tải lên." };
+    try {
+      const f = await anthropic().files.upload({ file: await toFile(Buffer.from(await blob.arrayBuffer()), path.split("/").pop(), { type: blob.type || "image/jpeg" }) });
+      imageBlocks.push({ type: "image", source: { type: "file", file_id: f.id } });
+    } catch (e) {
+      console.error("[customer-agent] lỗi tải ảnh lên AI", e);
+      return { error: aiErrorMessage(e) };
+    }
+  }
+  const intro = imageBlocks.length ? `[${imageBlocks.length} ảnh ghi chú buổi gặp khách]\n` : "";
+  const userTurn: Beta = { role: "user", content: [...imageBlocks, { type: "text", text: `${intro}${opts.text || "(Không có ghi chú gõ tay, chỉ có ảnh.)"}\n\n${stateNote(ctx.items, ctx.facts)}` }] };
   messages.push(userTurn); toSave.push(userTurn);
 
   const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
@@ -180,7 +196,7 @@ export async function runCustomerAgent(opts: {
   }
   await supabase.from("ai_runs").insert({
     project_id: projectId, agent: "customer", model: MODEL,
-    input: { text: opts.text }, tool_calls: toolLog,
+    input: { text: opts.text, images: opts.imagePaths ?? [] }, tool_calls: toolLog,
     input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, cache_read_tokens: usage.cache_read_input_tokens,
     cost_usd: costUsd(usage), duration_ms: Date.now() - started, error: error ?? null, created_by: userId,
   });
