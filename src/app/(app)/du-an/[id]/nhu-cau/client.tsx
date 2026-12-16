@@ -1,17 +1,20 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { sendToCustomerAgent, confirmFact, type AgentState } from "./actions";
+import { DictateButton } from "@/components/dictate-button";
 
 export function AgentInput({ projectId }: { projectId: string }) {
   const [state, action, pending] = useActionState<AgentState, FormData>(sendToCustomerAgent, {});
   const ref = useRef<HTMLFormElement>(null);
+  const ta = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { if (state.ok) ref.current?.reset(); }, [state]);
   return (
     <form ref={ref} action={action} className="space-y-2">
       <input type="hidden" name="project_id" value={projectId} />
-      <textarea name="text" rows={4} required className="input" placeholder="Chép lời khách hoặc ghi chú buổi gặp, ví dụ: Khách muốn nhà 3 tầng, 4 phòng ngủ, có phòng thờ trên tầng 3…" />
+      <textarea ref={ta} name="text" rows={4} required className="input" placeholder="Chép lời khách hoặc ghi chú buổi gặp, ví dụ: Khách muốn nhà 3 tầng, 4 phòng ngủ, có phòng thờ trên tầng 3…" />
       <div className="flex items-center gap-3">
         <button className="btn-primary" disabled={pending}>{pending ? "AI đang xử lý…" : "Gửi cho AI"}</button>
+        <DictateButton onText={(t) => { if (ta.current) ta.current.value = (ta.current.value ? ta.current.value + " " : "") + t; }} />
         {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       </div>
     </form>

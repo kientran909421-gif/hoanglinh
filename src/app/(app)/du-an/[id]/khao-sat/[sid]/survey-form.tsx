@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { runOrQueue } from "@/lib/offline-queue";
+import { DictateButton } from "@/components/dictate-button";
 import { type SurveyItem, type SurveyFact, type SurveyPhoto, SOURCE_LABEL, isVisible, surveyGaps, valueText } from "@/lib/survey";
 
 type Props = {
@@ -184,6 +185,9 @@ function ItemRow({ item, fact, editable, photos, urls, onSave, onPhoto }: {
             {["do_thuc_te", "khach_cung_cap", "tai_lieu"].map((s) => <option key={s} value={s}>{SOURCE_LABEL[s]}</option>)}
           </select>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú (không bắt buộc)" className="input text-sm sm:col-span-2" />
+          <div className="sm:col-span-2">
+            <DictateButton onText={(t) => item.data_type === "text" && !item.code.endsWith("toa_do") ? setVal((v) => (v ? v + " " : "") + t) : setNote((n) => (n ? n + " " : "") + t)} />
+          </div>
           <div className="sm:col-span-2">
             <button type="button" disabled={busy} onClick={() => run(() => onSave(item, val, source, note), "Đã lưu")} className="btn-primary text-sm">{busy ? "Đang lưu…" : "Lưu"}</button>
           </div>
