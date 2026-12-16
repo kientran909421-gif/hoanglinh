@@ -242,4 +242,17 @@ await test('Dashboard view chỉ hiện dự án người xem được phép', a
   });
   await as(U.outsider, async () => assert.equal((await q(`select * from project_progress`)).length, 0));
 });
+await test('Chỉ chủ DN xoá được dự án, phải gõ đúng mã; dữ liệu con xoá theo và vẫn có audit', async () => {
+  const [{ id: pid, code }] = await as(U.owner, () => q(`insert into projects (org_id, code, customer_id, name, created_by)
+    select org_id, 'BN-TEST-DEL', customer_id, 'Dự án xoá thử', $1 from projects where id=$2 returning id, code`, [U.owner, projectId]));
+  await as(U.qs, () => fails(q(`select delete_project($1,$2)`, [pid, code]), /chủ doanh nghiệp/));
+  await as(U.owner, async () => {
+    await fails(q(`select delete_project($1,'sai')`, [pid]), /không khớp/);
+    await q(`select delete_project($1,$2)`, [pid, code]);
+    assert.equal((await q(`select 1 from projects where id=$1`, [pid])).length, 0);
+    assert.equal((await q(`select 1 from project_steps where project_id=$1`, [pid])).length, 0);
+    assert.ok((await q(`select 1 from audit_log where table_name='projects' and record_id=$1 and new_data is null`, [pid])).length === 1);
+  });
+});
+
 console.log(`\n${passed} kiểm thử đạt${process.exitCode ? ', CÓ LỖI' : ''}`);

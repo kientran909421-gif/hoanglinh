@@ -51,7 +51,7 @@ export async function createProject(_p: ActionState, fd: FormData): Promise<Acti
 
 const stepSchema = z.object({
   project_id: z.string().uuid(),
-  step_no: z.coerce.number().int().min(1).max(16),
+  step_no: z.coerce.number().int().min(1).max(18),
   status: z.enum(["in_progress", "waiting_info", "completed", "needs_revision"]),
   note: z.string().trim().max(1000).optional(),
 });
@@ -71,7 +71,7 @@ export async function setStepStatus(_p: ActionState, fd: FormData): Promise<Acti
 
 const reqSchema = z.object({
   project_id: z.string().uuid(),
-  step_no: z.coerce.number().int().min(1).max(16),
+  step_no: z.coerce.number().int().min(1).max(18),
   note: z.string().trim().max(1000).optional(),
 });
 
@@ -108,4 +108,35 @@ export async function decideApproval(_p: ActionState, fd: FormData): Promise<Act
   revalidatePath(`/du-an/${d.project_id}`);
   revalidatePath("/");
   return { ok: true };
+}
+
+const editSchema = projectSchema.extend({ id: z.string().uuid() });
+
+export async function updateProject(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user || !can(user, "project.edit")) return { error: "Bạn không có quyền sửa dự án." };
+  const parsed = editSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { id, ...d } = parsed.data;
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("projects").update(d, { count: "exact" }).eq("id", id);
+  if (error) return { error: friendlyDbError(error.message) };
+  if (!count) return { error: "Không sửa được: bạn không phụ trách dự án này." };
+  revalidatePath(`/du-an/${id}`);
+  revalidatePath("/du-an");
+  return { ok: true };
+}
+
+export async function deleteProject(_p: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "owner") return { error: "Chỉ chủ doanh nghiệp được xoá dự án." };
+  const id = z.string().uuid().safeParse(fd.get("id"));
+  if (!id.success) return { error: "Dự án không hợp lệ." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_project", { p_project: id.data, p_confirm_code: String(fd.get("confirm") ?? "") });
+  if (error) return { error: friendlyDbError(error.message) };
+  console.info("[projects] đã xoá", id.data, "bởi", user.id);
+  revalidatePath("/du-an");
+  revalidatePath("/");
+  redirect("/du-an?da-xoa=1");
 }

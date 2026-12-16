@@ -4,6 +4,7 @@ import { requireUser, can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { STEP_STATUS, BUILDING_TYPES } from "@/lib/labels";
 import { StepControls, ApprovalDecision } from "./step-controls";
+import { ProjectAdmin } from "./project-admin";
 
 export const metadata = { title: "Chi tiết dự án" };
 
@@ -11,13 +12,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function ProjectPage(props: PageProps<"/du-an/[id]">) {
   const { id } = await props.params;
+  const sp = await props.searchParams;
   if (!UUID.test(id)) notFound();
   const user = await requireUser();
   const supabase = await createClient();
 
   const [proj, steps, approvals] = await Promise.all([
     supabase.from("projects")
-      .select("id, code, name, site_address, building_type, price_region, created_at, customers(full_name, phone)")
+      .select("id, code, name, site_address, building_type, price_region, customer_id, created_at, customers(full_name, phone)")
       .eq("id", id).maybeSingle(),
     supabase.from("project_steps")
       .select("step_no, status, note, reject_reason, due_date, started_at, completed_at, workflow_steps(name_vi, responsible_role, requires_approval, roles(name_vi))")
@@ -33,6 +35,11 @@ export default async function ProjectPage(props: PageProps<"/du-an/[id]">) {
   const customer = p.customers as unknown as { full_name: string; phone: string | null } | null;
   const canDecide = can(user, "approval.decide");
   const pending = (approvals.data ?? []).filter((a) => a.status === "pending");
+  const canEdit = can(user, "project.edit");
+  const canDelete = user.role === "owner";
+  const customers = canEdit
+    ? (await supabase.from("customers").select("id, full_name, phone").is("deleted_at", null).order("full_name")).data ?? []
+    : [];
 
   return (
     <div className="space-y-6">
@@ -43,6 +50,7 @@ export default async function ProjectPage(props: PageProps<"/du-an/[id]">) {
           {BUILDING_TYPES[p.building_type]} · {p.site_address ?? "chưa có địa chỉ"} · Khách: {customer?.full_name ?? "—"}
           {customer?.phone && <> · <a href={`tel:${customer.phone}`} className="underline">{customer.phone}</a></>}
         </p>
+        <ProjectAdmin initialMode={sp["thao-tac"] === "sua" ? "edit" : sp["thao-tac"] === "xoa" ? "delete" : ""} project={p} customers={customers} canEdit={canEdit} canDelete={canDelete} />
         <nav className="mt-3 flex flex-wrap gap-2 text-sm">
           <Link href={`/du-an/${p.id}/nhu-cau`} className="btn-secondary">Phỏng vấn nhu cầu</Link>
           <Link href={`/du-an/${p.id}/khao-sat`} className="btn-secondary">Khảo sát hiện trạng</Link>
