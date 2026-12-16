@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser, can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { vnd } from "@/lib/labels";
+import { todayVN, vnd } from "@/lib/labels";
 import { loadEstimate, GROUP_NAMES } from "@/lib/estimate";
 import { quoteTotals, QUOTE_FORMULA } from "@/lib/quote";
 import { CreateBoqButton, LineEditor, QuoteForm, SectionEditor, SubmitQuote, type PriceOpt } from "./client";
@@ -12,8 +12,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const QSTATUS: Record<string, string> = { draft: "Nháp", for_review: "Chờ duyệt", approved: "Đã duyệt", issued: "Đã gửi khách", superseded: "Thay thế" };
 
 function plusDays(n: number) {
-  const d = new Date();
-  d.setDate(d.getDate() + n);
+  const d = new Date(`${todayVN()}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
 
@@ -25,7 +25,7 @@ export default async function EstimatePage(props: PageProps<"/du-an/[id]/du-toan
   const { data: project } = await supabase.from("projects").select("id, code, name").eq("id", id).maybeSingle();
   if (!project) notFound();
   const est = await loadEstimate(supabase, id);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayVN();
   const { data: priceRows } = await supabase.from("price_items").select("id, name, unit, unit_price, source, valid_to")
     .or(`valid_to.is.null,valid_to.gte.${today}`).order("name");
   const prices: PriceOpt[] = (priceRows ?? []).map((p) => ({ ...p, unit_price: Number(p.unit_price) }));

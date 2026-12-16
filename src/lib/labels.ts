@@ -47,3 +47,6 @@ export const PRICE_CATEGORIES: Record<string, string> = {
 
 export const vnd = (n: number | null | undefined) =>
   n === null || n === undefined ? "—" : new Intl.NumberFormat("vi-VN").format(Math.round(n));
+
+/** Ngày hôm nay theo giờ Việt Nam, dạng YYYY-MM-DD (máy chủ chạy UTC). */
+export const todayVN = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });

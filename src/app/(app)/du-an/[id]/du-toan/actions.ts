@@ -3,7 +3,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser, can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { friendlyDbError } from "@/lib/labels";
+import { friendlyDbError, todayVN } from "@/lib/labels";
 import quoteTemplate from "@/data/defaults/quote-template.json";
 
 export type BState = { error?: string; ok?: boolean };
@@ -52,7 +52,7 @@ export async function saveLine(_p: BState, fd: FormData): Promise<BState> {
   const supabase = await createClient();
   let unit_price: number | null = null;
   if (d.price_item_id) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayVN();
     const { data: pi } = await supabase.from("price_items").select("unit_price, valid_to").eq("id", d.price_item_id).maybeSingle();
     if (!pi) return { error: "Không tìm thấy đơn giá." };
     if (pi.valid_to && pi.valid_to < today) return { error: "Đơn giá đã hết hạn, hãy chọn đơn giá còn hiệu lực." };

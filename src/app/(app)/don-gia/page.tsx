@@ -1,6 +1,6 @@
 import { requireUser, can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { PRICE_CATEGORIES, vnd } from "@/lib/labels";
+import { PRICE_CATEGORIES, todayVN, vnd } from "@/lib/labels";
 import { PriceForm } from "./price-form";
 
 export const metadata = { title: "Thư viện đơn giá" };
@@ -13,7 +13,7 @@ export default async function PricesPage() {
     .select("id, category, name, spec, brand, supplier, unit, unit_price, region, valid_from, valid_to, source")
     .order("category").order("name").order("valid_from", { ascending: false });
   if (error) throw new Error(error.message);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayVN();
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Thư viện đơn giá</h1>

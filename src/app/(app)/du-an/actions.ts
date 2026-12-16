@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser, can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { friendlyDbError } from "@/lib/labels";
+import { friendlyDbError, todayVN } from "@/lib/labels";
 
 export type ActionState = { error?: string; ok?: boolean };
 
@@ -17,7 +17,7 @@ const projectSchema = z.object({
 
 // Mã dự án: BN-<năm>-<số thứ tự 3 chữ số>, thử lại nếu trùng do tạo đồng thời.
 async function nextCode(supabase: Awaited<ReturnType<typeof createClient>>, orgId: string) {
-  const prefix = `BN-${new Date().getFullYear()}-`;
+  const prefix = `BN-${todayVN().slice(0, 4)}-`;
   const { data, error } = await supabase
     .from("projects").select("code").eq("org_id", orgId).like("code", `${prefix}%`)
     .order("code", { ascending: false }).limit(1);
