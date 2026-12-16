@@ -43,29 +43,52 @@ const manualSchema = z.object({
 
 // Chế độ nhập tay: nhân viên ghi thẳng thông tin khách cung cấp (thay bản hiện có nếu có).
 export async function saveManualFact(_p: AgentState, fd: FormData): Promise<AgentState> {
-  const user = await getCurrentUser();
-  if (!user || !can(user, "requirement.edit")) return { error: "Bạn không có quyền nhập nhu cầu." };
   const parsed = manualSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { project_id, item_code, value } = parsed.data;
+  return saveManualEntries(project_id, [{ item_code, value }]);
+}
+
+// Lưu nhiều mục một lần (nút "Lưu tất cả" ở chế độ nhập tay)
+export async function saveManualFacts(_p: AgentState, fd: FormData): Promise<AgentState & { saved?: number }> {
+  const parsed = z.object({ project_id: z.string().uuid(), entries: z.string().max(100_000) }).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: "Dữ liệu không hợp lệ." };
+  let entries: { item_code: string; value: string }[];
+  try {
+    const e = z.array(z.object({ item_code: z.string().trim().min(1).max(100), value: z.string().trim().max(2000) })).max(200).safeParse(JSON.parse(parsed.data.entries));
+    if (!e.success) return { error: "Dữ liệu không hợp lệ." };
+    entries = e.data.filter((x) => x.value);
+  } catch { return { error: "Dữ liệu không hợp lệ." }; }
+  if (!entries.length) return { error: "Chưa có mục nào thay đổi." };
+  const r = await saveManualEntries(parsed.data.project_id, entries);
+  return r.error ? r : { ok: true, saved: entries.length };
+}
+
+async function saveManualEntries(project_id: string, entries: { item_code: string; value: string }[]): Promise<AgentState> {
+  const user = await getCurrentUser();
+  if (!user || !can(user, "requirement.edit")) return { error: "Bạn không có quyền nhập nhu cầu." };
   const supabase = await createClient();
   const ctx = await loadCustomerContext(supabase, project_id, user.orgId);
   if (!ctx) return { error: "Chưa có checklist nhu cầu." };
-  const item = ctx.items.find((i) => i.code === item_code);
-  if (!item) return { error: "Mục không có trong checklist." };
+  const byCode = new Map(ctx.items.map((i) => [i.code, i]));
+  const bad = entries.find((e) => !byCode.has(e.item_code));
+  if (bad) return { error: `Mục ${bad.item_code} không có trong checklist.` };
   let requirementId = ctx.requirementId;
   if (!requirementId) {
     const { data, error } = await supabase.from("requirements").insert({ project_id, template_id: ctx.templateId, created_by: user.id }).select("id").single();
     if (error) return { error: friendlyDbError(error.message) };
     requirementId = data.id;
   }
-  const cur = ctx.facts.filter((f) => f.item_code === item_code);
-  const prev = cur.find((f) => f.source !== "ai_de_xuat") ?? cur[0];
-  const { error } = await supabase.from("facts").insert({
-    project_id, requirement_id: requirementId, item_code, value, unit: item.unit,
-    source: "khach_cung_cap", verify: "chua_xac_minh", supersedes: prev?.id ?? null, created_by: user.id,
-    note: "Nhân viên nhập tay",
+  const rows = entries.map(({ item_code, value }) => {
+    const cur = ctx.facts.filter((f) => f.item_code === item_code);
+    const prev = cur.find((f) => f.source !== "ai_de_xuat") ?? cur[0];
+    return {
+      project_id, requirement_id: requirementId, item_code, value, unit: byCode.get(item_code)!.unit,
+      source: "khach_cung_cap", verify: "chua_xac_minh", supersedes: prev?.id ?? null, created_by: user.id,
+      note: "Nhân viên nhập tay",
+    };
   });
+  const { error } = await supabase.from("facts").insert(rows);
   if (error) return { error: friendlyDbError(error.message) };
   revalidatePath(`/du-an/${project_id}/nhu-cau`);
   return { ok: true };

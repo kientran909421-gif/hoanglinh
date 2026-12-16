@@ -4,7 +4,7 @@ import { requireUser, can } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { loadCustomerContext, factStatus } from "@/lib/ai/customer-agent";
 import { aiConfigured } from "@/lib/ai/client";
-import { AgentInput, ConfirmFact, ManualField, PhotoField } from "./client";
+import { AgentInput, ConfirmFact, ManualForm } from "./client";
 
 export const metadata = { title: "Phỏng vấn nhu cầu" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,30 +68,20 @@ export default async function RequirementPage(props: PageProps<"/du-an/[id]/nhu-
 
       {mode === "tay" && ctx && (
         <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
-          <section className="card space-y-5">
-            <p className="text-sm text-stone-600">Nhân viên ghi trực tiếp thông tin khách cung cấp. Sửa một mục sẽ tạo bản mới, bản cũ vẫn lưu trong lịch sử.</p>
-            {[...new Set(status.map((s) => s.item.group_name))].map((g) => (
-              <div key={g}>
-                <h2 className="mb-2 font-semibold">{g}</h2>
-                <ul className="space-y-3 text-sm">
-                  {status.filter((s) => s.item.group_name === g).map((s) => (
-                    <li key={s.item.code}>
-                      <div className="flex items-start justify-between gap-2">
-                        <span>{s.item.label}{s.item.required && <span className="text-red-700"> *</span>}{s.item.unit ? <span className="text-stone-500"> ({s.item.unit})</span> : null}</span>
-                        {s.state === "proposed" && <span className="shrink-0 rounded bg-amber-50 px-1.5 text-xs text-amber-800">AI đề xuất: {fmt(s.proposed[0].value)}</span>}
-                      </div>
-                      {s.item.data_type === "photo"
-                        ? (editable
-                          ? <PhotoField projectId={id} userId={user.id} code={s.item.code} label={s.item.label} photos={photosBy.get(s.item.code) ?? []} />
-                          : <div className="flex flex-wrap gap-2">{(photosBy.get(s.item.code) ?? []).map((p) => <a key={p.id} href={p.url} target="_blank" rel="noreferrer">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={p.url} alt={p.title} className="h-24 w-24 rounded border object-cover" /></a>)}</div>)
-                        : editable
-                        ? <ManualField projectId={id} code={s.item.code} current={s.confirmed ? fmt(s.confirmed.value) : ""} options={s.item.options} />
-                        : <div className="text-stone-700">{s.confirmed ? fmt(s.confirmed.value) : "—"}</div>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <section className="card space-y-4">
+            <p className="text-sm text-stone-600">Nhân viên ghi trực tiếp thông tin khách cung cấp, xong bấm <b>Lưu tất cả</b> ở cuối. Sửa một mục sẽ tạo bản mới, bản cũ vẫn lưu trong lịch sử.</p>
+            {editable ? (
+              <ManualForm projectId={id} userId={user.id} groups={[...new Set(status.map((s) => s.item.group_name))].map((g) => ({
+                name: g,
+                items: status.filter((s) => s.item.group_name === g).map((s) => ({
+                  code: s.item.code, label: s.item.label, required: s.item.required, unit: s.item.unit, options: s.item.options, data_type: s.item.data_type,
+                  current: s.confirmed ? fmt(s.confirmed.value) : "", proposed: s.proposed[0] ? fmt(s.proposed[0].value) : null,
+                  photos: photosBy.get(s.item.code) ?? [],
+                })),
+              }))} />
+            ) : (
+              <ul className="space-y-2 text-sm">{status.map((s) => <li key={s.item.code}>{s.item.label}: <span className="text-stone-700">{s.confirmed ? fmt(s.confirmed.value) : "—"}</span></li>)}</ul>
+            )}
           </section>
           {(issues.data ?? []).length > 0 && (
             <aside><section className="card">

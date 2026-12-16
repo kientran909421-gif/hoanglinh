@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { sendToCustomerAgent, confirmFact, saveManualFact, type AgentState } from "./actions";
+import { sendToCustomerAgent, confirmFact, saveManualFact, saveManualFacts, type AgentState } from "./actions";
 import { DictateButton } from "@/components/dictate-button";
 import { createClient } from "@/lib/supabase/client";
 import { shrinkImage } from "@/lib/image";
@@ -69,26 +69,60 @@ export function AgentInput({ projectId }: { projectId: string }) {
   );
 }
 
-// Chế độ nhập tay: một ô cho mỗi mục checklist.
-export function ManualField({ projectId, code, current, options }: { projectId: string; code: string; current: string; options: string[] | null }) {
-  const [state, action, pending] = useActionState<AgentState, FormData>(saveManualFact, {});
-  const [v, setV] = useState(current);
+// Chế độ nhập tay: một ô cho mỗi mục checklist, một nút "Lưu tất cả".
+export type ManualItem = {
+  code: string; label: string; required: boolean; unit: string | null; options: string[] | null; data_type: string;
+  current: string; proposed: string | null; photos: { id: string; url: string; title: string }[];
+};
+export function ManualForm({ projectId, userId, groups }: { projectId: string; userId: string; groups: { name: string; items: ManualItem[] }[] }) {
+  const [state, action, pending] = useActionState<AgentState & { saved?: number }, FormData>(saveManualFacts, {});
+  const initial = useMemo(() => Object.fromEntries(groups.flatMap((g) => g.items.map((i) => [i.code, i.current]))), [groups]);
+  const [vals, setVals] = useState<Record<string, string>>(initial);
+  // Sau khi lưu, máy chủ trả dữ liệu mới: đồng bộ lại giá trị gốc
+  const [base, setBase] = useState(initial);
+  if (base !== initial) { setBase(initial); setVals(initial); }
+  const changed = Object.entries(vals).filter(([k, v]) => v.trim() && v.trim() !== (initial[k] ?? ""));
   return (
-    <form action={action} className="mt-1 flex items-center gap-2">
+    <form action={action} className="space-y-5">
       <input type="hidden" name="project_id" value={projectId} />
-      <input type="hidden" name="item_code" value={code} />
-      {options?.length ? (
-        <select name="value" value={v} onChange={(e) => setV(e.target.value)} className="input py-1 text-sm">
-          <option value="">— Chọn —</option>
-          {options.map((o) => <option key={o} value={o}>{o}</option>)}
-          {v && !options.includes(v) && <option value={v}>{v}</option>}
-        </select>
-      ) : (
-        <input name="value" value={v} onChange={(e) => setV(e.target.value)} className="input py-1 text-sm" />
-      )}
-      <button className="btn-secondary shrink-0 px-2 py-1 text-xs" disabled={pending || !v.trim() || v === current}>{pending ? "…" : "Lưu"}</button>
-      {state.error && <span role="alert" className="text-xs text-red-700">{state.error}</span>}
-      {state.ok && v === current && <span className="text-xs text-green-800">✓</span>}
+      <input type="hidden" name="entries" value={JSON.stringify(changed.map(([item_code, value]) => ({ item_code, value: value.trim() })))} />
+      {groups.map((g) => (
+        <div key={g.name}>
+          <h2 className="mb-2 font-semibold">{g.name}</h2>
+          <ul className="space-y-3 text-sm">
+            {g.items.map((i) => {
+              const dirty = (vals[i.code] ?? "").trim() !== (initial[i.code] ?? "") && (vals[i.code] ?? "").trim() !== "";
+              return (
+                <li key={i.code}>
+                  <div className="flex items-start justify-between gap-2">
+                    <span>{i.label}{i.required && <span className="text-red-700"> *</span>}{i.unit ? <span className="text-stone-500"> ({i.unit})</span> : null}</span>
+                    {i.proposed && !i.current && (
+                      <button type="button" onClick={() => setVals({ ...vals, [i.code]: i.proposed! })} className="shrink-0 rounded bg-amber-50 px-1.5 text-left text-xs text-amber-800" title="Bấm để dùng đề xuất này">AI đề xuất: {i.proposed}</button>
+                    )}
+                  </div>
+                  {i.data_type === "photo" ? (
+                    <PhotoField projectId={projectId} userId={userId} code={i.code} label={i.label} photos={i.photos} />
+                  ) : i.options?.length ? (
+                    <select value={vals[i.code] ?? ""} onChange={(e) => setVals({ ...vals, [i.code]: e.target.value })} className={`input mt-1 py-1 text-sm ${dirty ? "border-amber-400 bg-amber-50/40" : ""}`}>
+                      <option value="">— Chọn —</option>
+                      {i.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                      {vals[i.code] && !i.options.includes(vals[i.code]) && <option value={vals[i.code]}>{vals[i.code]}</option>}
+                    </select>
+                  ) : (
+                    <input value={vals[i.code] ?? ""} onChange={(e) => setVals({ ...vals, [i.code]: e.target.value })} className={`input mt-1 py-1 text-sm ${dirty ? "border-amber-400 bg-amber-50/40" : ""}`} />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+      <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-stone-200 bg-white/95 px-4 py-3">
+        <button className="btn-primary" disabled={pending || changed.length === 0}>{pending ? "Đang lưu…" : `Lưu tất cả${changed.length ? ` (${changed.length} mục)` : ""}`}</button>
+        {changed.length > 0 && !pending && <span className="text-xs text-amber-800">Có {changed.length} mục chưa lưu</span>}
+        {state.error && <span role="alert" className="text-sm text-red-700">{state.error}</span>}
+        {state.ok && changed.length === 0 && <span className="text-sm text-green-800">Đã lưu {state.saved} mục.</span>}
+      </div>
     </form>
   );
 }
