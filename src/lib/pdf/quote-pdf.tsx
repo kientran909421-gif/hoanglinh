@@ -42,7 +42,7 @@ export function QuotePdf(d: QuotePdfInput) {
     <Document title={`Báo giá ${d.project.code}`}>
       <Page size="A4" style={s.page}>
         <Text style={s.h1}>{d.title}</Text>
-        {d.basisNote && <Text style={{ color: "#92400e", fontStyle: "italic", textAlign: "center", marginTop: 3 }}>{d.basisNote}</Text>}
+        {d.basisNote && <Text style={{ color: "#92400e", textAlign: "center", marginTop: 3 }}>{d.basisNote}</Text>}
         {!approved && <Text style={s.draft}>BẢN NHÁP – CHƯA DUYỆT, KHÔNG GỬI KHÁCH</Text>}
         <Text style={s.meta}>
           Công trình: {d.project.name} ({d.project.code}){"\n"}Địa điểm: {d.project.site_address ?? "—"}{"\n"}Chủ đầu tư: {d.project.customer}{"\n"}
