@@ -55,7 +55,7 @@ export async function savePrices(_p: BatchState, fd: FormData): Promise<BatchSta
   for (const id of delIds.data) {
     const [{ count: a }, { count: b }] = await Promise.all([
       supabase.from("boq_lines").select("id", { count: "exact", head: true }).eq("price_item_id", id),
-      supabase.from("boq_lines").select("id", { count: "exact", head: true }).contains("cost_parts", [{ price_item_id: id }]),
+      supabase.from("boq_lines").select("id", { count: "exact", head: true }).filter("cost_parts", "cs", JSON.stringify([{ price_item_id: id }])),
     ]);
     if ((a ?? 0) + (b ?? 0) > 0) blocked.add(id);
   }

@@ -204,6 +204,20 @@ await test('Thành tiền dòng khối lượng = khối lượng × đơn giá'
   assert.equal(Number(l.amount), 15625000);
 }));
 
+await test('Không xoá được đơn giá đã dùng trong phần tách VL/NC; đơn giá chưa dùng thì xoá được', () => as(U.qs, async () => {
+  const [{ id: used }] = await q(`insert into price_items (org_id, category, name, unit, unit_price, valid_from, source)
+    values ($1,'nhan_cong','Nhân công nề','công',400000,'2026-12-01','Báo giá tổ đội ngày 01/12/2026') returning id`, [ORG]);
+  const [{ id: free }] = await q(`insert into price_items (org_id, category, name, unit, unit_price, valid_from, source)
+    values ($1,'vat_lieu','Gạch','viên',1500,'2026-12-01','Báo giá NCC Y ngày 01/12/2026') returning id`, [ORG]);
+  const [{ id: boq }] = await q(`insert into boqs (project_id, version) values ($1, 2) returning id`, [projectId]);
+  await q(`insert into boq_lines (boq_id, code, name, group_no, unit, quantity, unit_price, cost_parts, norm_source)
+    values ($1,'XAY.02','Xây tường',4,'m3',1,600000,$2::jsonb,'Định mức nội bộ')`,
+    [boq, JSON.stringify([{ kind: 'nc', price_item_id: used, coef: 1.5, price: 400000, name: 'Nhân công nề', unit: 'công' }])]);
+  await fails(q(`delete from price_items where id=$1`, [used]), /không xoá được/);
+  await q(`delete from price_items where id=$1`, [free]);
+  assert.equal((await q(`select 1 from price_items where id=$1`, [free])).length, 0);
+}));
+
 await test('Audit log ghi lại thay đổi kèm người thực hiện', () => as(U.owner, async () => {
   const rows = await q(`select actor from audit_log where table_name='facts'`);
   assert.ok(rows.length >= 2);
