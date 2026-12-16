@@ -32,7 +32,8 @@ export function friendlyDbError(message: string) {
   // Lỗi nghiệp vụ từ hàm SQL đã là tiếng Việt; lỗi hệ thống thì rút gọn
   if (/row-level security/i.test(message)) return "Bạn không có quyền thực hiện thao tác này.";
   if (/duplicate key/i.test(message)) return "Dữ liệu bị trùng.";
-  return message;
+  // Đổi mã trạng thái (vd. not_started) trong thông báo SQL sang tiếng Việt
+  return message.replace(/\b(not_started|in_progress|waiting_info|waiting_approval|completed|rejected|needs_revision)\b/g, (c) => STEP_STATUS[c]?.label ?? c);
 }
 
 export const PRICE_CATEGORIES: Record<string, string> = {

@@ -117,7 +117,10 @@ export async function submitQuote(_p: BState, fd: FormData): Promise<BState> {
   const { error } = await supabase.rpc("request_approval", {
     p_project: ids.data.project_id, p_step: 15, p_object_type: "quote", p_object_id: ids.data.quote_id, p_note: "Duyệt báo giá",
   });
-  if (error) return { error: friendlyDbError(error.message) };
+  if (error) {
+    const msg = friendlyDbError(error.message);
+    return { error: /Chỉ gửi duyệt khi bước/.test(msg) ? `${msg}. Hãy bấm "Bắt đầu" ở bước 15 "Phê duyệt báo giá" trên trang dự án trước.` : msg };
+  }
   await supabase.from("quotes").update({ status: "for_review" }).eq("id", ids.data.quote_id);
   revalidatePath(`/du-an/${ids.data.project_id}/du-toan`);
   revalidatePath(`/du-an/${ids.data.project_id}`);
